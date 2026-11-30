@@ -2378,7 +2378,8 @@ const AREAS = [
   {name: 'Skyreach Cliffs', kind: 'Cliffs', types: ['Flying', 'Dragon'], trainer: 'Bird Keeper', color: '#7fb8e6', icon: 'wing'},
   {name: 'Old Iron Works', kind: 'Factory', types: ['Steel', 'Electric'], trainer: 'Mechanic', color: '#9fb3d4', icon: 'nut'},
   {name: 'Fairy Meadow', kind: 'Meadow', types: ['Fairy', 'Grass'], trainer: 'Picnicker', color: '#ee9ad0', icon: 'fairy'},
-  {name: "Dragon's Den", kind: 'Den', types: ['Dragon', 'Water'], trainer: 'Dragon Tamer', skip: ['Water'], color: '#6f86e8', icon: 'dragon'},
+  {name: 'Rainrush Valley', kind: 'Valley', types: ['Water', 'Electric'], trainer: 'Ace Catcher', color: '#4f8fb8', icon: 'drop'},
+  {name: "Dragon's Den", kind: 'Den', types: ['Dragon', 'Water'], trainer: 'Dragon Tamer', skip: ['Water'], color: '#6f86e8', icon: 'dragon', qlv: 61},   // qlv: its quest level (Rayne is 1 higher = 62)
 ];
 // Legendary side quests on the Laurel Pass (they open one after another once the last gym leader is beaten)
 AREAS.push(
@@ -2439,16 +2440,16 @@ const SHAM_ART = {'Shamburg Grunt Foster': 's-foster', 'Shamburg Grunt Miranda':
 const SHAM_GROUP = ['s-group1', 's-group2', null];
 // The side quest trainers' first names (from the portrait file names in the Quest Trainers folder)
 const TRAINER_NAMES = {'Bug Catcher': 'Kendall', 'Spelunker': 'Elsie', 'Hiker': 'Will', 'Fisher': 'Katie', 'Desert Nomad': 'Drew', 'Fire Breather': 'Adam', 'Swamp Guide': 'Hank', 'Skier': 'Jess',
-  'Ruin Maniac': 'Nick', 'Swimmer': 'Beth', 'Storm Chaser': 'Tabby', 'Night Watcher': 'Edward', 'Bird Keeper': 'Robin', 'Mechanic': 'Bo', 'Picnicker': 'Yvette', 'Dragon Tamer': 'Rayne'};
+  'Ruin Maniac': 'Nick', 'Swimmer': 'Beth', 'Storm Chaser': 'Tabby', 'Night Watcher': 'Edward', 'Bird Keeper': 'Robin', 'Mechanic': 'Bo', 'Picnicker': 'Yvette', 'Ace Catcher': 'Finn', 'Dragon Tamer': 'Rayne'};
 const TRAINER_TITLE = {'Desert Nomad': 'Biker'};   // shown name only; saves keep the old key
 const qName = q => q.legend || !TRAINER_NAMES[q.trainer] ? q.trainer : `${TRAINER_TITLE[q.trainer] || q.trainer} ${TRAINER_NAMES[q.trainer]}`;
 const TRAINER_ART = {'Bug Catcher': 't-bugcatcher', 'Spelunker': 't-spelunker', 'Hiker': 't-hiker', 'Fisher': 't-fisher', 'Desert Nomad': 't-desertnomad', 'Fire Breather': 't-firebreather',
   'Swamp Guide': 't-swampguide', 'Skier': 't-skier', 'Ruin Maniac': 't-ruinmaniac', 'Swimmer': 't-swimmer', 'Storm Chaser': 't-stormchaser', 'Night Watcher': 't-nightwatcher',
-  'Bird Keeper': 't-birdkeeper', 'Mechanic': 't-mechanic', 'Picnicker': 't-picnicker', 'Dragon Tamer': 't-dragontamer', 'Ace Trainer Mira': 't-acetrainer',
+  'Bird Keeper': 't-birdkeeper', 'Mechanic': 't-mechanic', 'Picnicker': 't-picnicker', 'Ace Catcher': 't-acecatcher', 'Dragon Tamer': 't-dragontamer', 'Ace Trainer Mira': 't-acetrainer',
   'Veteran Boone': 't-veteran', 'Cooltrainer Juno': 't-cooltrainer', 'Black Belt Ryo': 't-blackbelt', 'Expert Hana': 't-experthana'};
 const shamAt = r => SHAMBURG.findIndex(x => x.route === r);
 const shamOpen = r => { const k = shamAt(r); return k >= 0 && !(A.shamburg && A.shamburg.done[k]); };
-const questLevel = i => i === MISS ? 69 : AREAS[i].lv ? AREAS[i].lv - 3 : Math.round((GYM_LV[i] + (i + 1 < GYM_LV.length ? GYM_LV[i + 1] : E4_LV[0])) / 2);
+const questLevel = i => i === MISS ? 69 : AREAS[i].qlv ? AREAS[i].qlv : AREAS[i].lv ? AREAS[i].lv - 3 : Math.round((GYM_LV[i] + (i + 1 < GYM_LV.length ? GYM_LV[i + 1] : E4_LV[0])) / 2);
 
 let A = null;
 function loadA() {
@@ -3199,7 +3200,7 @@ async function advBattleOver(won) {
     advHealAll();
     const got = addItems(A.bag, {hyperpotion: 2, fullrestore: 1, revive: 1});
     saveA();
-    advResult(L.icon, L.color, `${L.badge} earned`, `You won ${money(prize)} and your team was fully healed. ${esc(got)}. ${A.pos < 17 ? `A new side quest opened: ${esc(AREAS[A.pos - 1].name)}.` : `The way to ${esc(LEAGUE)} is the ${TRAIL}. Beat all of its trainers to get through.`}`, lines,
+    advResult(L.icon, L.color, `${L.badge} earned`, `You won ${money(prize)} and your team was fully healed. ${esc(got)}. A new side quest opened: ${esc(AREAS[A.pos - 1].name)}.${A.pos >= 17 ? ` The way to ${esc(LEAGUE)} is the ${TRAIL}. Beat all of its trainers to get through.` : ''}`, lines,
       `<button class="btn primary" id="aToMapTravel">Back to map</button>`);
   } else if (fight.type === 'e4') {
     A.e4pos++; A.money += E4_PRIZE;
@@ -3736,6 +3737,7 @@ const AREA_ART = {
   'Skyreach Cliffs': [[19.6, 75.9], [74.5, 60.9], [18.4, 47], [80.7, 28.6], [30.4, 6.9]],
   'Old Iron Works': [[26.4, 78.5], [75.8, 61.6], [20.2, 46.1], [80.1, 32.2], [44.8, 16.1]],
   'Fairy Meadow': [[20.2, 82.1], [74.2, 59], [31, 42.7], [70.2, 21.3], [23.6, 20.5]],
+  'Rainrush Valley': [[24, 94], [69, 61], [28, 51], [63, 34], [78, 22]],   // placeholder: re-tap with the dev placement tool
   "Dragon's Den": [[18.4, 84.8], [72.1, 68], [12.6, 41.9], [89.9, 36.1], [32.8, 16.1]],
 };
 const areaSlug = n => n.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '');
@@ -3745,7 +3747,7 @@ const AREA_WX = {
   'Whisperleaf Forest': 'sunnyday', 'Echo Cave': 'sandstorm', 'Galecrest Mountain': 'mistyterrain', 'Mirror Lake': 'grassyterrain',
   'Sunscar Desert': 'sandstorm', 'Emberpeak Volcano': 'sunnyday', 'Fogmire Swamp': 'raindance', 'Frostfang Tundra': 'snowscape',
   'Old Stone Ruins': 'mistyterrain', 'Saltwind Beach': 'raindance', 'Thunder Plains': 'electricterrain', 'Duskwood Grove': 'psychicterrain',
-  'Skyreach Cliffs': 'snowscape', 'Old Iron Works': 'electricterrain', 'Fairy Meadow': 'grassyterrain', "Dragon's Den": 'psychicterrain',
+  'Skyreach Cliffs': 'snowscape', 'Old Iron Works': 'electricterrain', 'Fairy Meadow': 'grassyterrain', 'Rainrush Valley': 'raindance', "Dragon's Den": 'psychicterrain',
 };
 const WX_NAMES = {sunnyday: 'Harsh Sun', raindance: 'Rain', sandstorm: 'Sandstorm', snowscape: 'Snow', mistyterrain: 'Misty Terrain', grassyterrain: 'Grassy Terrain', electricterrain: 'Electric Terrain', psychicterrain: 'Psychic Terrain'};
 const areaWx = ar => (ar && !ar.legend && AREA_WX[ar.name]) || '';
@@ -4528,7 +4530,7 @@ function startRegionalAdventure(name, famKey, lus) {
     v: 2, regional: true, difficulty: newAdvDiff, teamKey: 'regional', playerName: name,
     team: [Object.assign(E.newMember(famKey, REG_START_LV, lus === undefined ? E.rollLustrous(E.familyOf(famKey).stages[0].id, true, LUS_RATES[newAdvDiff]) : lus), {met: {where: 'Given by Prof. Okla', t: Date.now(), gift: true}, kos: 0, ...(isTuckerName(name) ? {tk: true} : {})})], box: [], dex: ngCarry ? ngCarry.dex : {seen: {}, caught: {}}, loc: null,
     order: JORDER.slice(), pos: 0, e4: E4_KEYS.slice(), e4pos: 0, champTeam: null, summit: summitForName(name),
-    money: 1500, bag: {...ADV_START_BAG, pokeball: devMode ? 99 : 12}, quests: {}, questsV3: true, dev: !!devMode, travelled: 0, done: false, loc: 0, shamburg: {step: [0, 0, 0], done: [false, false, false]}, trail: {t: []},
+    money: 1500, bag: {...ADV_START_BAG, pokeball: devMode ? 99 : 12}, quests: {}, questsV3: true, questsV4: true, dev: !!devMode, travelled: 0, done: false, loc: 0, shamburg: {step: [0, 0, 0], done: [false, false, false]}, trail: {t: []},
   };
   if (ngCarry) { A.ng = ngCarry.ng; A.trophies = ngCarry.trophies; A.hof = ngCarry.hof; A.hofStart = ngCarry.hof; ngCarry = null; }   // hofStart: wins from earlier runs do not open Prof. Okla's lab in this one
   if (summitOpen()) setupOpenSummit();
@@ -4559,6 +4561,11 @@ function migrateA() {
     for (const [k, v] of Object.entries(A.quests || {})) { const n = +k; if (n < 16) nq[n] = v; else if (n >= 17) nq[n - 1] = v; }
     A.quests = nq; A.questsV3 = true;
     if (A.pos >= 17 && TRAIL_TRAINERS.every((_, i) => A.trail.t[i])) A.travelled = Math.max(A.travelled || 0, 18);
+  }
+  if (!A.questsV4) {   // Rainrush Valley became side quest 16: Dragon's Den, the legendary quests and Glitch Shore all moved up one place
+    const nq = {};
+    for (const [k, v] of Object.entries(A.quests || {})) { const n = +k; nq[n >= 15 ? n + 1 : n] = v; }
+    A.quests = nq; A.questsV4 = true;
   }
   // MonDex ids of Neofield Mons that were renamed (old id -> current id)
   const RENAMED = {brightwatercharmander: 'shardmander', neofieldcharmander: 'shardmander', opalisk: 'shardmander',
