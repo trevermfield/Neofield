@@ -2,6 +2,8 @@
 
 Trever and Tyler's Neofield Region game. **Adventure** is the main game: Professor Okla, Tyler's Neofield Mons, routes, catching, 17 gyms and the Champion. The **Battle Hall** has single gym battles, **Badge Rush** (all 17 gyms back to back, then the Elite Four and Champion), the Elite Four challenge, Link Battles and **Build Your Own Team**. Each phone has 4 save slots; built teams are shared by all of them. Battles run on the Pokémon Showdown simulator ([@pkmn/sim](https://www.npmjs.com/package/@pkmn/sim)).
 
+> **Working on this repo (people or AI agents):** read [AGENTS.md](AGENTS.md) first, then the `docs/` folder.
+
 ## Play it
 
 - **Website:** `https://<your-github-name>.github.io/<this-repo>/` (it updates by itself a minute or two after every change).

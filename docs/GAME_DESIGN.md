@@ -1,0 +1,44 @@
+# Game design and decisions (settled; ask before changing)
+
+## World
+- 17 towns and gyms, routes 1 to 17, then the Victory Summit (Elite Four of four, then the Champion). Laurel Pass is a legendary area with 6 sites and 5 trainers. Glitch Shore is the final bonus side quest.
+- 50 regular Neofield Mons (families in `game/regional.js`) plus special Mons: legendaries, bosses (Chemo etc.), glitch Mons (MissingNo and its pals), the Mystery Egg line (Anna only), Eeviil/Starreon (Makenna only). Every Mon has a Lustrous (shiny) picture in `www/mons/lustrous/` for the regular 50.
+- "Who's that Mon?" splash lists only the 50 regular Mons.
+- "Prof." is used everywhere, never "Professor".
+
+## Progress and difficulty
+- Difficulty: Easy, Normal, Hard. New Game+ asks for a difficulty.
+- Lustrous odds: wild Mons 2% / 3% / 4% (Easy / Normal / Hard), legendaries half that, +1% wild and +0.5% legendary per New Game+. Beating Prof. Okla adds +5% wild and +2.5% legendary for that run only.
+- Legendary catch rates: Nivalux, Storment and Rensylk use rate 14 (about 17% per ball at 1 HP); Okloyama, Hexabeake, Aerialyn and Missingno use rate 10 (about 14%).
+- PP is the base amount, not max.
+- Starters have equal base stat totals per stage (303 / 405 / 531) with different roles.
+- Beating the Champion gives 3x XP. Every Mon in a battle gets at least 1 XP.
+- Before the Victory Summit has been beaten once, XP is normal. After that, each Elite Four fight gives every team Mon a flat 100 XP and the Champion 400, regardless of levels (level 100 Mons cannot gain).
+- Side quest trainers: level 80 after the Summit is complete; they never field Mons with base stat total 600 or more, legendaries, mythicals, Ultra Beasts or Paradox Mons (including Gouging Fire, Raging Bolt, Iron Boulder, Iron Crown).
+
+## New Game+
+- Available on a save slot whose Victory Summit is complete. You lose your team and Farm and pick a new starter. Only MonDex progress (red dots, gold diamonds, blue stars) carries over.
+- Prof. Okla's aide revives Cryodon for you once you pass the Route 6 stage; in New Game+ it is always Lustrous. (The old trigger only fired when Route 6 was tapped; it now fires whenever the map opens past that point, once per save.)
+
+## Battle rules
+- Wild Mon at 1 HP cannot act that turn and cannot heal while the catch prompt is up (catching is not stun-lockable).
+- Doubles and triples exist in link battles and some fights. They are **not** VGC: no bring-4, no level 50, no clauses. All Mons on the team stay in, you pick leads. (A real VGC mode was offered, not requested.)
+- Battle Hall teams: Adventure team and built teams can always battle. Only "no Mons" or "a Mon with no moves" blocks a team; legality problems are shown as heads-ups (the checker was deliberately relaxed). The builder's move list still offers only legal moves.
+- Area weather in side quests is applied in wild and boss fights (not the six Laurel Pass sites). Rainrush Valley is permanent Rain.
+- Immunity messages (Psychic Terrain, Queenly Majesty, Dazzling, Armor Tail) show in the battle log.
+
+## Link battles and trading
+- Two phones connect with a 4-letter code through PeerJS. Host picks Singles, Doubles or Triples, or Trade. Trades need both players to accept. Legendary Mons traded away return to their site. Win-loss records are kept per friend by save name.
+
+## Content decisions
+- Anna's Victory Summit is a fixed family Elite Four with a fictional placeholder Champion name. Keep it fictional.
+- Tucker's starter "dies" at its first evolution (level 16), then Okla returns it after a promise dialogue. Skipped if he has no other Mon.
+- Tanner's starter is Eggyhen (only for a save named exactly Tanner). Tanner/Tucker saves have their own gym and side quest intro lines and Tony Perkis in place of the Champion intro (tap to continue on every line).
+- Okla's line after the Summit win: "I followed your journey every step of the way."
+- Mystery Egg art is Tyler's own AI-made art. Original art is preferred; third-party copyrighted reference art is never used.
+- Mega evolutions are paused. Legendaries with healing moves (Rensylk, Aerialyn): no change; they stay difficult.
+- A save named exactly **Foster** has a "Shared XP" toggle on the Team & bag screen. Off: only Mons that fought earn XP (including flat Elite Four XP). On is the default.
+
+## Style
+- Short, friendly in-game text. No real private people's details in the game.
+- Saves of existing players must keep working.
