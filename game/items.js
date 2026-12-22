@@ -86,8 +86,10 @@ const T = [
 ];
 
 // Not obtainable yet: shown as "???" with no art, name or description. Remove a number to unlock it
-// (10 also needs the Abyssal and Ascendant types; 24 needs Omega evolution).
+// (10 also needs the Abyssal and Ascendant types; 24 needs a way to find it).
 export const LOCKED = new Set([10, 24, 43, 53, 60]);
+// Locked for players, but it works in battle (game/omega.js): the Developer tools can hand it out for testing.
+const TESTING = new Set([24]);
 
 export const HELD = T.map(([n, name, base, group, desc, types]) => ({
   n, name, base, group, desc, types: types || null,
@@ -117,7 +119,7 @@ for (const h of HELD) {
 // The item name the battle simulator uses for a held-item number ('' for none, and for items with no code yet).
 export function simItem(n) {
   const h = BY_N.get(+n);
-  if (!h || h.locked) return '';
+  if (!h || (h.locked && !TESTING.has(h.n))) return '';
   return h.base || h.name;
 }
 // The simulator name for a held-item number is what a Mon actually holds in battle;
@@ -127,6 +129,7 @@ export function shownItemName(simName) { return SHOWN.get(toID(simName)) || simN
 // Did a battle use up the fruit this Mon held? (A fruit that was knocked off or tricked away comes back after the battle.)
 export function fruitWasEaten(p, n) {
   if (!isFruit(n) || !p) return false;
+  if (+n === 24) return !!p.omegaSpent;
   const base = toID(simItem(n));
   return toID(p.item) !== base && toID(p.lastItem) === base;   // it may hold something else by now (Trick, Thief)
 }

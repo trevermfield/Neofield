@@ -1,0 +1,76 @@
+// Checks Omega evolution in the real simulator: node game/omega_test.mjs (needs `npm ci`).
+import {createBattle, applyItem, aiChoose, Dex, estimate} from './core.js';
+import {fruitWasEaten} from './items.js';
+import {OMEGA, canOmega, omegaMoves, omegaPreview, undoOmega} from './omega.js';
+let bad = 0;
+const ok = (c, m) => { if (!c) { console.log('FAIL', m); bad++; } };
+const mon = (species, moves, o = {}) => ({name: o.name || species, species, moves: [].concat(moves), ability: o.ability || 'Gluttony', item: o.item || '', level: o.level || 100, nature: 'Serious', evs: {}, gender: ''});
+const VEN = o => mon('Venuzoid', ['Splash', 'Horn Leech', 'Solar Blade', 'Growl'], {item: 'Omega Seed', ability: 'Mega Sol', ...o});
+const LAX = (mv, o) => mon('Snorlax', mv, o);
+function start(a, b, type = 'singles', seed = [1, 2, 3, 4]) {
+  const bt = createBattle({name: 'Me', team: a}, {name: 'Foe', team: b}, seed, type);
+  bt.choose('p1', 'team 123456'.slice(0, 5 + a.length)); bt.choose('p2', 'team 123456'.slice(0, 5 + b.length));
+  return [bt, bt.p1.pokemon[0], bt.p2.pokemon[0]];
+}
+for (const [id, o] of Object.entries(OMEGA)) {
+  const n = Dex.species.get(id), w = Dex.species.get(o.name), sum = s => Object.values(s.baseStats).reduce((a, b) => a + b, 0);
+  ok(w.exists && w.baseSpecies === n.name, `${o.name} exists`); ok(w.baseStats.hp === n.baseStats.hp, `${o.name}: HP must not change`);
+  ok(sum(w) - sum(n) === 100, `${o.name}: +${sum(w) - sum(n)} stats, should be +100`);
+  ok(Dex.abilities.get(o.ability).exists, `${o.name}: ability`); ok(o.moves.length === 4, `${o.name}: four moves`);
+  for (const m of o.moves) ok(Dex.moves.get(m).exists, `${o.name}: ${m}`);
+  ok(Dex.moves.get(o.moves[3]).pp === 1, `${o.name}: the signature move has 1 PP`);
+}
+{ // the change itself
+  const [b, v, s] = start([VEN(), VEN({name: 'Twin'}), LAX('Splash')], [LAX('Splash', {level: 100}), LAX('Splash', {name: 'B'})]);
+  ok(canOmega(v), 'may Omega'); ok(omegaMoves(v).map(m => m.move).join() === OMEGA.venuzoid.moves.join(), 'the buttons');
+  const pre = omegaPreview(b, v); ok(pre.storedStats.spa > v.storedStats.spa && v.species.name === 'Venuzoid', 'preview does not change the Mon');
+  const hp = v.hp, max = v.maxhp;
+  ok(b.choose('p1', 'move 1 mega'), 'choice accepted: ' + b.p1.choice.error); ok(v.moveSlots[0].id === 'splash', 'moves only change when the turn runs');
+  b.choose('p2', 'move 1');
+  ok(v.species.name === 'Venuzoid-Omega' && v.ability === 'electromorphosis', 'form and ability'); ok(v.hp === hp && v.maxhp === max, 'HP stays the same');
+  ok(b.log.some(l => l.startsWith('|move|p1a: Venuzoid|Bolt Strike')), 'attacks the same turn'); ok(v.moveSlots[0].pp === 4 && v.moveSlots[3].pp === 1, 'PP');
+  ok(!v.item && fruitWasEaten(v, 24), 'the seed is spent'); ok(!canOmega(b.p1.pokemon[1]), 'one Omega per team');
+  ok(Object.keys(v.storedStats).every(k => pre.storedStats[k] === v.storedStats[k]), 'preview stats match');
+  // it stays Omega after switching out and in, and its moves and PP stay
+  b.makeChoices('switch 3', 'move 1'); b.makeChoices('switch 3', 'move 1');
+  ok(v.isActive && v.species.name === 'Venuzoid-Omega' && v.moveSlots[0].id === 'boltstrike' && v.moveSlots[0].pp === 4, 'stays Omega after a switch');
+  // the signature move works once
+  b.p2.active[0].hp = b.p2.active[0].maxhp; b.makeChoices('move 4', 'move 1'); ok(v.moveSlots[3].pp === 0, 'signature spent');
+  if (b.p2.requestState === 'switch') b.choose('p2', 'default');
+  ok(!b.choose('p1', 'move 4'), 'the signature cannot be used twice');
+}
+{ // without ticking the box nothing changes; the Knocked-off rule; another Mon with a seed
+  const [b, v] = start([VEN()], [LAX('Knock Off')]); b.makeChoices('move 1', 'move 1');
+  ok(v.species.name === 'Venuzoid' && v.item === 'omegaseed' && !fruitWasEaten(v, 24), 'an unused seed is kept, and cannot be knocked off');
+  const [c, x] = start([LAX('Splash', {item: 'Omega Seed'})], [LAX('Splash')]); ok(!canOmega(x) && !c.choose('p1', 'move 1 mega'), 'other Mons cannot use the seed');
+}
+{ // Power Plant Nuke undoes stat changes first, both ways; Ground types keep theirs
+  const nuke = (boosts, foe = 'Snorlax', vol) => { const [b, v, s] = start([VEN()], [mon(foe, 'Splash', {level: 100})]); s.setBoost(boosts); if (vol) s.addVolatile(vol); b.makeChoices('move 4 mega', 'move 1'); return {hurt: s.maxhp - s.hp, s, v, b}; };
+  const a = nuke({}), up = nuke({spd: 6}), down = nuke({spd: -6, atk: -2});
+  ok(a.hurt > 0 && up.hurt === a.hurt && down.hurt === a.hurt, `same damage whatever the stat changes: ${a.hurt} ${up.hurt} ${down.hurt}`);
+  ok(Object.values(up.s.boosts).every(x => !x) && Object.values(down.s.boosts).every(x => !x), 'stat changes are gone');
+  const g = nuke({def: 2}, 'Mudsdale'); ok(!g.hurt && g.s.boosts.def === 2, 'Ground types are immune and keep their boosts');
+  const [b, v, s] = start([VEN()], [LAX(['Protect', 'Splash'])]); s.setBoost({def: 1}); b.makeChoices('move 4 mega', 'move 1'); ok(s.hp === s.maxhp && s.boosts.def === 1, 'Protect blocks it');
+  console.log(`   a normal Nuke does ${Math.round(a.hurt / a.s.maxhp * 100)}% to a level 100 Snorlax`);
+}
+{ // Electromorphosis: the next Electric move is doubled
+  const hit = foe => { const [b, v, s] = start([VEN()], [LAX(foe)]); b.makeChoices('move 3 mega', 'move 1'); s.hp = s.maxhp; v.hp = v.maxhp; v.setBoost({spa: 0}); const was = !!v.volatiles.charge; b.makeChoices('move 4', 'move 2'); return [was, s.maxhp - s.hp]; };
+  const [c1, d1] = hit(['Tackle', 'Splash']), [c0, d0] = hit(['Splash', 'Splash']); ok(c1 && !c0, 'being hit charges it'); ok(d1 > d0 * 1.6, `charged Nuke ${d1} against ${d0}`);
+}
+for (const [type, n] of [['doubles', 2], ['triples', 3]]) { // every foe, and a target for single-target moves
+  const mine = [VEN(), LAX('Splash', {name: 'x'}), LAX('Splash', {name: 'y'})].slice(0, n), foes = ['a', 'b', 'c'].slice(0, n).map(name => LAX('Splash', {name}));
+  let [b, v] = start(mine, foes, type); const rest = ', move 1'.repeat(n - 1);
+  ok(b.choose('p1', 'move 4 mega' + rest), `${type}: ${b.p1.choice.error}`); b.choose('p2', 'move 1' + rest);
+  ok(b.p2.active.every(p => p.hp < p.maxhp), `${type}: the Nuke hits every foe`); ok(b.p1.active.every(p => p.hp === p.maxhp), `${type}: allies are safe`);
+  [b, v] = start(mine, foes, type); ok(b.choose('p1', `move 1 2 mega` + rest), `${type}: Bolt Strike with a target: ${b.p1.choice.error}`); b.choose('p2', 'move 1' + rest); ok(v.species.name === 'Venuzoid-Omega', `${type}: changed`);
+}
+{ // fainting and Revive: back to normal, with the regular moves
+  const [b, v] = start([VEN(), LAX('Splash')], [LAX(['Splash', 'Body Slam'])]); b.makeChoices('move 3 mega', 'move 1'); v.hp = 1; b.makeChoices('move 3', 'move 2');
+  ok(v.fainted, 'fainted'); applyItem(b, 'p1', 'revive', v); if (b.p1.requestState === 'switch') b.choose('p1', 'switch 2');
+  ok(v.species.name === 'Venuzoid' && v.baseMoveSlots[0].id === 'splash' && !canOmega(v), 'revived as a normal Venuzoid, with no seed'); ok(fruitWasEaten(v, 24), 'still spent');
+}
+{ // Encore does not trap it in an old move
+  const [b, v] = start([VEN()], [LAX('Encore')]); b.makeChoices('move 1', 'move 1'); if (v.volatiles.encore) { b.makeChoices('move 3 mega', 'move 1'); ok(b.log.some(l => l.includes("Land's Wrath")), 'Encore'); } else ok(false, 'Encore setup');
+}
+console.log(bad ? `${bad} problem(s)` : 'Omega evolution OK');
+process.exit(bad ? 1 : 0);

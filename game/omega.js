@@ -1,0 +1,111 @@
+// Omega evolution (Tyler's design, December 22, 2026).
+// Like Mega Evolution, but it needs an Omega Seed, which is spent the moment it is used, and the Omega form has its own four moves.
+// One Omega per team per battle. It lasts until the battle ends or the Mon faints.
+//
+// How it fits the simulator: the Omega Seed is a "mega stone", so the simulator's own Mega rules decide when a Mon may change
+// and the choice is still written `move N mega`. For an Omega, N counts the OMEGA moves, not the Mon's regular ones.
+// installOmega() (called by createBattle) adds the parts Mega does not have: the new moves and spending the seed.
+import {Dex, Pokemon} from '@pkmn/sim';
+import './regional.js';   // the Mons must exist first
+
+const dex = Dex.forFormat('gen9nationaldexubers');
+const toID = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+export const SEED = 'omegaseed';
+
+// ---------- signature moves: brand-new, 1 PP each ----------
+const SIGNATURES = {
+  powerplantnuke: {
+    num: -9101, name: 'Power Plant Nuke', type: 'Electric', category: 'Special', basePower: 150, accuracy: 100, target: 'allAdjacentFoes',
+    flags: {protect: 1, mirror: 1},
+    hitsEveryFoe: true,   // in triples it also reaches the foe on the far side
+    // undo the target's stat changes first, so raised defenses do not soften the hit (a Substitute shields it)
+    basePowerCallback(pokemon, target, move) {
+      if (target && !target.volatiles['substitute'] && Object.values(target.boosts).some(Boolean)) {
+        target.clearBoosts();
+        this.add('-clearboost', target);
+      }
+      return move.basePower;
+    },
+    desc: "Hits all foes. Each target's stat changes are undone before the damage.",
+    shortDesc: 'Hits all foes and undoes their stat changes first.',
+  },
+};
+for (const [id, m] of Object.entries(SIGNATURES)) dex.data.Moves[id] = {pp: 1, noPPBoosts: true, priority: 0, secondary: null, gen: 9, ...m};
+
+// ---------- the Omega forms ----------
+// key: the Mon's id. stats: hp must stay the same as the normal form.
+export const OMEGA = {
+  venuzoid: {types: ['Grass', 'Electric'], ability: 'Electromorphosis', stats: {hp: 85, atk: 115, def: 110, spa: 120, spd: 105, spe: 96},
+    moves: ['Bolt Strike', 'Leaf Storm', "Land's Wrath", 'Power Plant Nuke']},
+};
+const STONE = {};
+for (const [id, o] of Object.entries(OMEGA)) {
+  const base = dex.data.Pokedex[id];
+  o.id = id + 'omega'; o.base = base.name; o.name = `${base.name}-Omega`; o.label = `Omega ${base.name}`;
+  STONE[base.name] = o.name;
+  dex.data.Pokedex[o.id] = {num: base.num, name: o.name, baseSpecies: base.name, forme: 'Omega', types: o.types, baseStats: o.stats,
+    abilities: {0: o.ability}, heightm: base.heightm, weightkg: base.weightkg, color: base.color, eggGroups: base.eggGroups, requiredItem: 'Omega Seed', gen: 9};
+  dex.data.FormatsData[o.id] = {tier: 'Illegal'};   // a form with a base Mon needs an entry here
+}
+dex.data.Items[SEED] = {name: 'Omega Seed', num: -9124, gen: 9, megaStone: STONE, itemUser: Object.keys(STONE), onTakeItem: false,
+  desc: 'Held item consumed to Omega evolve.', shortDesc: 'Held item consumed to Omega evolve.'};
+
+const byForm = new Map(Object.values(OMEGA).map(o => [o.id, o]));
+export const omegaForm = name => byForm.get(toID(name)) || null;          // 'Venuzoid-Omega' -> its entry
+export const hasOmega = name => OMEGA[toID(name)] || null;                // 'Venuzoid' -> its entry
+export const canOmega = p => p && p.canMegaEvo && p.item === SEED ? hasOmega(p.species.name) : null;   // may this Mon change right now?
+
+function omegaSlots(o) {
+  return o.moves.map(name => {
+    const m = dex.moves.get(name);
+    return {move: m.name, id: m.id, pp: m.pp, maxpp: m.pp, target: m.target, disabled: false, disabledSource: '', used: false};
+  });
+}
+// What the move buttons show while the Omega box is ticked
+export const omegaMoves = p => omegaSlots(canOmega(p));
+// The Mon as it will be after changing, for damage hints
+export function omegaPreview(battle, p) {
+  const o = canOmega(p); if (!o) return p;
+  const species = battle.dex.species.get(o.name), stats = battle.spreadModify(species.baseStats, p.set);
+  return Object.assign(Object.create(p), {species, types: species.types, ability: toID(o.ability), item: '', storedStats: {...p.storedStats, ...stats}});
+}
+
+export function installOmega(battle) {
+  for (const side of battle.sides) {
+    const choose = side.chooseMove;
+    side.chooseMove = function (moveText, targetLoc, event) {
+      const p = event === 'mega' ? this.active[this.getChoiceIndex()] : null, o = canOmega(p);
+      if (!o) return choose.call(this, moveText, targetLoc, event);
+      // check the choice against the Omega moves, then put the regular ones back until the change really happens
+      const mine = p.moveSlots;
+      p.moveSlots = omegaSlots(o);
+      try { return choose.call(this, moveText, targetLoc, event); } finally { p.moveSlots = mine; }
+    };
+  }
+  const evolve = battle.actions.runMegaEvo;
+  battle.actions.runMegaEvo = function (pokemon) {
+    const o = canOmega(pokemon);
+    const done = evolve.call(this, pokemon);
+    if (!done || !o) return done;
+    pokemon.omegaFrom = pokemon.baseMoveSlots;
+    pokemon.baseMoveSlots = omegaSlots(o);
+    pokemon.moveSlots = pokemon.baseMoveSlots.slice();
+    for (const v of ['encore', 'disable', 'choicelock']) pokemon.removeVolatile(v);   // these point at a move it no longer has
+    pokemon.item = ''; pokemon.itemState = this.battle.initEffectState({id: '', target: pokemon});
+    pokemon.omegaSpent = true;   // fruitWasEaten() reads this after the battle
+    return done;
+  };
+}
+// A fainted Omega goes back to its normal form, so a Revive must bring back its regular moves too
+export function undoOmega(p) {
+  if (!p.omegaFrom) return;
+  p.baseMoveSlots = p.omegaFrom; p.moveSlots = p.baseMoveSlots.slice(); p.omegaFrom = null;
+}
+
+// Signature moves that hit every foe, wherever they stand in triples
+const targets = Pokemon.prototype.getMoveTargets;
+Pokemon.prototype.getMoveTargets = function (move, target) {
+  if (!move.hitsEveryFoe) return targets.call(this, move, target);
+  const all = this.foes(true).filter(p => !p.fainted);
+  return {targets: all, pressureTargets: all};
+};

@@ -591,7 +591,12 @@ function translate(lines) {
         out.push({text: `${esc(cond)} is gone from ${teamOf(parts[1])}'s side.`, cls: 'info'});
         break;
       }
-      case '-mega': out.push({text: `${Nm(id)} Mega Evolved into <b>Mega ${esc(parts[2])}</b>!`, cls: 'good'}); break;
+      case '-mega': {
+        const om = parts[3] === 'Omega Seed' && E.hasOmega(parts[2]);
+        if (om) { out.push({text: `${Nm(id)} used its Omega Seed and became <b>${esc(om.label)}</b>!`, cls: 'good'}); break; }
+        out.push({text: `${Nm(id)} Mega Evolved into <b>Mega ${esc(parts[2])}</b>!`, cls: 'good'}); break;
+      }
+      case '-clearboost': out.push({text: `${Nm(id)}'s stat changes were undone!`, cls: 'info', apply() { view[s].boosts = {}; }}); break;
       case '-enditem': {
         const item = advItem(parts[2]);
         const tail = parts.slice(3).join(' ');
@@ -632,6 +637,7 @@ function translate(lines) {
         if (eff === 'Encore') out.push({text: `${Nm(id)} must do an encore!`});
         else if (eff === 'confusion') out.push({text: `${Nm(id)} became confused!`});
         else if (eff === 'Substitute') out.push({text: `${Nm(id)} put in a substitute!`});
+        else if (eff === 'Charge') out.push({text: `${Nm(id)} is charged with power! Its next Electric move will be twice as strong.`, cls: 'info'});
         break;
       }
       case '-end': {
@@ -679,7 +685,7 @@ function cardHTML(side) {
   const balls = sideObj.pokemon.map(p => `<i class="${p.fainted || p.hp <= 0 ? 'out' : p.hp < p.maxhp / 2 ? 'hurt' : ''} ${p.isActive ? 'active' : ''}"></i>`).join('');
   const art = artOf(sp.name, lusSide(side, sp.name));
   return `${art ? `<span class="cardart">${art}<span class="stfx"></span>${v.status ? `<span class="stbadge">${statusPill(v.status)}</span>` : ''}</span>` : (v.status ? `<span class="stbadge">${statusPill(v.status)}</span>` : '')}
-    <div class="head"><span class="name"><span class="nm${(sp.isMega ? 5 : 0) + (sp.isMega ? sp.baseSpecies : sp.name).length > 11 ? ' long' : ''}">${sp.isMega ? 'Mega ' : ''}${esc(sp.isMega ? sp.baseSpecies : sp.name)}</span>${battle[side].active[0] && battle[side].active[0].level !== 100 ? ` <small class="lvl">Lv ${battle[side].active[0].level}</small>` : ''}</span><span class="owner">${side === ME ? 'You' : esc(foe.name)}</span></div>
+    <div class="head"><span class="name"><span class="nm${formName(sp).length > 11 ? ' long' : ''}">${esc(formName(sp))}</span>${battle[side].active[0] && battle[side].active[0].level !== 100 ? ` <small class="lvl">Lv ${battle[side].active[0].level}</small>` : ''}</span><span class="owner">${side === ME ? 'You' : esc(foe.name)}</span></div>
     <div class="row" style="justify-content:space-between">${typesHTML(sp.types)}<span class="balls" aria-label="Team status">${balls}</span></div>
     <div class="hpwrap"><div class="hp"><i style="width:${pct}%;background-color:${hpColor(pct)}"></i></div><span class="hptext">${hpText}</span></div>
     ${side === ME ? battleXPBar() : ''}
@@ -733,7 +739,7 @@ function cellHTML(slot) {
   if (!v.species) return `<div class="mcell empty" data-slot="${slot}"></div>`;
   const sp = E.Dex.species.get(v.species), mine = slot.slice(0, 2) === ME;
   const pct = hpTrack(slot, v.ident, Math.max(0, pctOf(slot)));
-  const name = sp.isMega ? 'Mega ' + sp.baseSpecies : sp.name;
+  const name = formName(sp);
   const art = artOf(sp.name, lusSide(mine ? ME : FOE, sp.name));
   const real = battle[slot.slice(0, 2)].active['abc'.indexOf(slot[2])];
   const boosts = Object.entries(v.boosts).filter(([, n]) => n).map(([k, n]) => `<span class="boost ${n > 0 ? 'up' : 'down'}">${STAT_SHORT[k] || k} ${n > 0 ? '+' : ''}${n}</span>`).join('');
@@ -882,6 +888,11 @@ function syncFromState() {
   renderCards();
 }
 
+// The Omega box switches the move buttons between a Mon's regular moves and its Omega moves. The tick is kept for this turn and this Mon only.
+let omegaTick = '', omegaBattle = null;
+const tickKey = idx => `${battle.turn}|${idx}`;
+const omegaOn = (me, act, idx) => !!(act && act.canMegaEvo && E.canOmega(me) && omegaBattle === battle && omegaTick === tickKey(idx));
+const megaBoxHTML = (me, act, idx) => !(act && act.canMegaEvo) ? '' : `<label class="mega"><input type="checkbox" id="megaBox" ${omegaOn(me, act, idx) ? 'checked' : ''}> ${E.canOmega(me) ? 'Omega Evolve' : 'Mega Evolve'}</label>`;
 function renderControls() {
   const c = $('controls');
   if (!battle || battle.ended) { c.innerHTML = ''; return; }
@@ -903,7 +914,7 @@ function renderControls() {
       <button class="tab" role="tab" id="tab-fight" aria-selected="${panel === 'fight'}" data-panel="fight">Fight</button>
       <button class="tab" role="tab" id="tab-switch" aria-selected="${panel === 'switch'}" data-panel="switch">Mons</button>
       ${usesBag() ? `<button class="tab" role="tab" id="tab-bag" aria-selected="${panel === 'bag'}" data-panel="bag">Bag</button>` : ''}
-      ${act && act.canMegaEvo ? '<label class="mega"><input type="checkbox" id="megaBox"> Mega Evolve</label>' : ''}
+      ${megaBoxHTML(battle[ME].active[0], act, 0)}
     </div>`;
   } else {
     html += `<div class="prompt">Choose your next Mon.</div>`;
@@ -924,10 +935,10 @@ function renderControls() {
       }).join('') + '</div>';
     }
   } else if (panel === 'fight' && act) {
-    const me = battle[ME].active[0], foeReal = battle[FOE].active[0];
+    const om = omegaOn(battle[ME].active[0], act, 0), me = om ? E.omegaPreview(battle, battle[ME].active[0]) : battle[ME].active[0], foeReal = battle[FOE].active[0];
     // Don't let move hints reveal an Illusion: judge matchups against what you can see
     const foeMon = foeReal && foeReal.illusion ? Object.assign(Object.create(foeReal), {types: foeReal.illusion.types, species: foeReal.illusion.species, ability: '', weighthg: foeReal.illusion.weighthg}) : foeReal;
-    html += '<div class="moves">' + act.moves.map((m, i) => {
+    html += `<div class="moves${om ? ' omega' : ''}">` + (om ? E.omegaMoves(battle[ME].active[0]) : act.moves).map((m, i) => {
       const mv = E.Dex.moves.get(m.id);
       let effTxt = '';
       if (mv.category !== 'Status' && foeMon && !foeMon.fainted) {
@@ -976,12 +987,13 @@ function mcAdvance(req) {
   }
   return mc.parts.length >= n;
 }
-function mcName(mon) { return esc(mon.species.name); }
+function mcName(mon) { return esc(formName(mon.species)); }
 function renderControlsMulti(req) {
   const c = $('controls'), n = battle.activePerHalf;
   if (!mc || mc.key !== mcKey(req)) mc = {key: mcKey(req), parts: [], stage: 'move', move: null, items: [], slot: null};
   if (mcAdvance(req)) { c.innerHTML = `<div class="waiting">Waiting for ${esc(foe.name)}…</div>`; commitMulti(); return; }
-  const idx = mc.parts.length, me = battle[ME].active[idx], act = req.active && req.active[idx];
+  const idx = mc.parts.length, real = battle[ME].active[idx], act = req.active && req.active[idx];
+  const om = omegaOn(real, act, idx), me = om ? E.omegaPreview(battle, real) : real, moves = om ? E.omegaMoves(real) : act && act.moves;
   const forced = !!req.forceSwitch;
   mc.slot = ME + 'abc'[idx];
   if (forced) panel = 'switch';
@@ -991,8 +1003,8 @@ function renderControlsMulti(req) {
   if (forced) {
     html += `<div class="prompt">${me && !me.fainted ? `Choose a Mon to switch in for ${mcName(me)}.` : 'Choose a replacement for the fainted Mon.'}</div><div class="swaps">${mcBench(req).map(x => swapBtn(x)).join('')}</div>`;
   } else if (mc.stage === 'target') {
-    const m = act.moves[mc.move - 1], mv = E.Dex.moves.get(m.id);
-    const locs = E.targetLocs(battle, me, m.target || mv.target);
+    const m = moves[mc.move - 1], mv = E.Dex.moves.get(m.id);
+    const locs = E.targetLocs(battle, real, m.target || mv.target);
     // two rows laid out like the battle: foes on top, your side below; only the Mons that can be picked get a button
     const cols = Array.from({length: n}, () => ({foe: null, me: null}));
     for (const t of locs) { const k = Math.abs(t.loc) - 1; if (t.foe) cols[n - 1 - k].foe = t; else cols[k].me = t; }
@@ -1001,7 +1013,7 @@ function renderControlsMulti(req) {
       const tm = t.mon, pct = Math.round(tm.hp / tm.maxhp * 100);
       let eff = '';
       if (t.foe && mv.category !== 'Status') { const r = E.estimate(battle, me, tm.illusion ? Object.assign(Object.create(tm), {types: tm.illusion.types, species: tm.illusion.species, ability: ''}) : tm, m.id) || {eff: 1}; eff = r.eff === 0 ? 'No effect' : r.eff > 1 ? 'Super effective' : r.eff < 1 ? 'Resisted' : ''; }
-      return `<button class="btn ${t.foe ? '' : 'ghost'}" data-mt="${t.loc}">${esc(tm.illusion ? tm.illusion.species.name : tm.species.name)}${t.mon === me ? ' (you)' : t.foe ? '' : ' (ally)'}<small>${pct}% HP${eff ? ' · ' + eff : ''}</small></button>`;
+      return `<button class="btn ${t.foe ? '' : 'ghost'}" data-mt="${t.loc}">${esc(tm.illusion ? tm.illusion.species.name : tm.species.name)}${t.mon === real ? ' (you)' : t.foe ? '' : ' (ally)'}<small>${pct}% HP${eff ? ' · ' + eff : ''}</small></button>`;
     };
     const rows = [cols.map(c => c.foe), cols.map(c => c.me)];
     if (!rows[0].some(Boolean)) rows.shift();
@@ -1011,7 +1023,7 @@ function renderControlsMulti(req) {
       <button class="tab" role="tab" id="tab-fight" aria-selected="${panel === 'fight'}" data-panel="fight">Fight</button>
       <button class="tab" role="tab" id="tab-switch" aria-selected="${panel === 'switch'}" data-panel="switch">Mons</button>
       ${usesBag() ? `<button class="tab" role="tab" id="tab-bag" aria-selected="${panel === 'bag'}" data-panel="bag">Bag</button>` : ''}
-      ${act && act.canMegaEvo && !usedMega ? '<label class="mega"><input type="checkbox" id="megaBox"> Mega Evolve</label>' : ''}
+      ${usedMega ? '' : megaBoxHTML(real, act, idx)}
     </div>`;
     if (panel === 'bag' && usesBag()) {
       html += bagButtons(bagNow(), bagSel, true) + bagdexBattleBtn();
@@ -1027,15 +1039,15 @@ function renderControlsMulti(req) {
       if (trapped) html += '<div class="prompt">This Mon is trapped and cannot switch out.</div>';
     } else if (act) {
       const fs = battle[FOE].active.filter(p => p && !p.fainted);
-      html += '<div class="moves">' + act.moves.map((m, i) => {
+      html += `<div class="moves${om ? ' omega' : ''}">` + moves.map((m, i) => {
         const mv = E.Dex.moves.get(m.id), type = m.target || mv.target;
-        const reach = lockedEntry(m) || !E.needsTarget(type) || E.targetLocs(battle, me, type).length > 0;
+        const reach = lockedEntry(m) || !E.needsTarget(type) || E.targetLocs(battle, real, type).length > 0;
         const pow = mv.category === 'Status' ? 'Status' : (mv.basePower ? `${mv.basePower} power` : mv.category);
         const aim = type === 'allAdjacentFoes' ? 'All foes' : type === 'allAdjacent' ? 'Everyone' : '';
         return `<button class="move" data-mm="${i + 1}" style="--t:${TYPE_COLORS[mv.type] || '#999'}" ${m.disabled || !reach ? 'disabled' : ''} title="${esc(mv.shortDesc || '')}">
           <b>${esc(m.move)}</b><small><span>${esc(mv.type)} · ${esc(pow)}</span></small><small>${aim ? `<span>${aim}</span>` : (reach ? '<span></span>' : '<span>Out of reach</span>')}<span>${m.maxpp ? `${m.pp}/${m.maxpp} PP` : ''}</span></small></button>`;
       }).join('') + '</div>';
-      if (act.moves.every(m => m.disabled || (!lockedEntry(m) && E.needsTarget(m.target || E.Dex.moves.get(m.id).target) && !E.targetLocs(battle, me, m.target || E.Dex.moves.get(m.id).target).length)))
+      if (moves.every(m => m.disabled || (!lockedEntry(m) && E.needsTarget(m.target || E.Dex.moves.get(m.id).target) && !E.targetLocs(battle, real, m.target || E.Dex.moves.get(m.id).target).length)))
         html += '<div class="row"><button class="btn" data-mauto="1">Let the game pick</button></div>';
     }
     if (mc.parts.some(p => p !== 'pass')) html += '<div class="row"><button class="btn ghost" data-mreset="1">Start this turn over</button></div>';
@@ -1066,7 +1078,7 @@ function multiClick(t) {
   if (t.dataset.muse) { mc.items.push({slot: idx, item: bagSel, i: +t.dataset.muse}); mcPush('item'); return; }
   const mega = $('megaBox') && $('megaBox').checked ? ' mega' : '';
   if (t.dataset.mm) {
-    const m = act.moves[+t.dataset.mm - 1], type = m.target || E.Dex.moves.get(m.id).target;
+    const m = (omegaOn(me, act, idx) ? E.omegaMoves(me) : act.moves)[+t.dataset.mm - 1], type = m.target || E.Dex.moves.get(m.id).target;
     if (!lockedEntry(m) && E.needsTarget(type)) {
       const locs = E.targetLocs(battle, me, type);
       if (locs.length === 1) { mcPush(`move ${t.dataset.mm} ${locs[0].loc}${mega}`); return; }
@@ -1095,6 +1107,12 @@ function commitMulti() {
   commit(choice);
 }
 
+$('controls').addEventListener('change', e => {
+  if (e.target.id !== 'megaBox' || playing) return;
+  const idx = isMulti() && mc ? mc.parts.length : 0;
+  if (!E.canOmega(battle[ME].active[idx])) return;   // an ordinary Mega keeps its moves
+  omegaBattle = battle; omegaTick = e.target.checked ? tickKey(idx) : ''; panel = 'fight'; bagSel = null; renderControls();
+});
 $('controls').addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t || t.disabled || playing) return;
   if (t.dataset.bagdexview) { openBagdex(true); return; }
@@ -1418,6 +1436,15 @@ function dexCard(set, idx) {
         ${statBlock(set, msp, 'Stats after Mega Evolving')}
         <div><div class="lbl">Weaknesses after Mega Evolving</div><div class="mults">${matchups(msp.types, mab.id)}</div></div>`;
     }
+  }
+  const om = set.held === 24 && E.hasOmega(set.species);
+  if (om) {
+    const osp = E.Dex.species.get(om.name), oab = E.Dex.abilities.get(om.ability);
+    mega = `<div class="kv"><div class="lbl">Omega evolution</div>
+      <p><b>${esc(om.label)}</b> ${typesHTML(osp.types)}</p>
+      <p><b>${esc(oab.name)}:</b> <span>${esc(oab.shortDesc || oab.desc)}</span></p>
+      <p><b>Moves:</b> <span>${om.moves.map(esc).join(', ')}</span></p></div>
+      ${statBlock(set, osp, 'Stats after Omega evolving')}`;
   }
   const moves = set.moves.map(m => {
     const mv = E.Dex.moves.get(m);
@@ -1933,7 +1960,7 @@ function setupOpenSummit() {
 }
 // the Champion mirrors the player's own party: same Mons and moves, a few levels higher
 function mirrorSets() {
-  return A.team.map(m => { const lv = Math.min(100, Math.max(champLv(), m.level + 3)); return E.setAtLevel(m.final, lv, {tutored: m.tutored, noItem: true, item: E.simItem(m.held)}); });   // it holds what your Mons hold
+  return A.team.map(m => { const lv = Math.min(100, Math.max(champLv(), m.level + 3)); return E.setAtLevel(m.final, lv, {tutored: m.tutored, noItem: true, item: m.held === 24 ? '' : E.simItem(m.held)}); });   // it holds what your Mons hold
 }
 const START_BAG = {hyperpotion: 10, fullrestore: 4, fullheal: 5, revive: 4, maxrevive: 1};
 const GYM_REWARD = {hyperpotion: 2, fullrestore: 1, revive: 1};
@@ -4365,6 +4392,7 @@ function fruitHere() {
 }
 // "Where to find it" in the Bagdex
 function whereFound(h) {
+  if (h.locked) return 'For testing only';   // handed out by the Developer tools
   if (h.stack) {
     const at = AREAS.filter(a => AREA_FRUIT[a.name] === h.n && a.name !== 'Glitch Shore').map(a => a.name);
     return ['All routes', ...at].join(', ').replace(/, ([^,]*)$/, ' and $1');
@@ -4414,7 +4442,7 @@ function renderBagdex() {
   } else pick.hidden = true;
   const num = n => `<span class="bdnum">#${pad3(n)}</span>`;
   const group = g => E.HELD.filter(h => h.group === g).map(h => {
-    if (h.locked) return `<div class="bdrow locked" id="bd-${h.n}" style="--c:${E.GROUPS[g].color}"><div class="bdart">?</div><div class="bdtxt"><b>??? ${num(h.n)}</b><small>???</small></div></div>`;
+    if (h.locked && !ownsHeld(h.n)) return `<div class="bdrow locked" id="bd-${h.n}" style="--c:${E.GROUPS[g].color}"><div class="bdart">?</div><div class="bdtxt"><b>??? ${num(h.n)}</b><small>???</small></div></div>`;
     const art = h.art ? `<img src="${h.art}" alt="" loading="lazy" draggable="false">` : '?';
     const free = freeCount(h.n), holders = holdersOf(h.n);
     let state = '', btn = '';   // the Take and Give buttons already say who holds it, so the line only shows for fruit counts and when there is no button (in battle, or not obtained)
@@ -4520,7 +4548,9 @@ function lusSide(side, name) {
   if (side === ME) return A.team.some(m => m.lustrous && mset(m).species === name);
   return !!(ctx.fight && ctx.fight.catchable && ctx.fight.sets && ctx.fight.sets.some(x => x.lustrous && x.species === name));
 }
-const artOf = (name, lus) => (E && E.isRegional(name)) ? E.monArt(toId(name), '', lus) : (E ? (sp => natArt(sp.num, sp.id))(E.Dex.species.get(name)) : '');
+// 'Mega Venusaur', 'Omega Venuzoid', or the plain name
+const formName = sp => { const o = E.omegaForm(sp.name); return o ? o.label : sp.isMega ? 'Mega ' + sp.baseSpecies : sp.name; };
+const artOf = (name, lus) => (E && E.omegaForm(name)) ? `<img class="monart monpic" src="mons/${E.omegaForm(name).id}.png" alt="" aria-hidden="true" draggable="false">` : (E && E.isRegional(name)) ? E.monArt(toId(name), '', lus) : (E ? (sp => natArt(sp.num, sp.id))(E.Dex.species.get(name)) : '');
 const BALL_SVG = `<svg class="ballicon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="#fff" stroke="#1b1f2a" stroke-width="1.6"/><path d="M1.5 10a8.5 8.5 0 0 1 17 0Z" fill="#e25b4f" stroke="#1b1f2a" stroke-width="1.6"/><circle cx="10" cy="10" r="2.6" fill="#fff" stroke="#1b1f2a" stroke-width="1.6"/></svg>`;
 
 // --- the professor (an original character) ---
@@ -5254,7 +5284,7 @@ function openDev(msg) {
     <div class="section"><h2>Victory Summit version</h2><p class="note">Playing now: <b>${summitOpen() ? 'Default Victory Summit' : 'Tyler Victory Summit'}</b>. ${summitOpen() ? 'Seven random gym leaders (singles, singles, doubles, triples) and your own mirror as the Champion.' : 'The family fights and the Cancer Champion.'}</p>
       <div class="row"><button class="btn ${summitOpen() ? '' : 'primary'}" data-dev="summitclassic">Tyler Victory Summit</button><button class="btn ${summitOpen() ? 'primary' : ''}" data-dev="summitopen">Default Victory Summit</button></div>
       <p class="note">Switching resets your Summit progress so you can start it fresh.</p></div>
-    <div class="section"><h2>Money and items</h2><div class="row"><input type="number" min="0" id="devMoney" value="${A.money}" aria-label="Money"><button class="btn" data-dev="setmoney">Set money</button><button class="btn" data-dev="items">99 of every item</button><button class="btn" data-dev="helditems">Every held item (Bagdex)</button></div>
+    <div class="section"><h2>Money and items</h2><div class="row"><input type="number" min="0" id="devMoney" value="${A.money}" aria-label="Money"><button class="btn" data-dev="setmoney">Set money</button><button class="btn" data-dev="items">99 of every item</button><button class="btn" data-dev="helditems">Every held item (Bagdex)</button><button class="btn" data-dev="omegaseeds">5 Omega Seeds</button></div>
       <p class="note">Mon Balls never run out on developer saves.</p></div>
     <div class="section"><h2>Your team</h2><div class="devmons">${A.team.map((m, i) => mrow(m, i, 'team')).join('')}</div></div>
     <div class="section"><h2>The Farm</h2><div class="devmons">${A.box.length ? A.box.map((m, i) => mrow(m, i, 'box')).join('') : '<p class="note">Empty.</p>'}</div></div>
@@ -5274,6 +5304,7 @@ $('devBody').addEventListener('click', e => {
   else if (act === 'add') { const lv = Math.max(1, Math.min(100, +$('devAddLv').value || 50)); const m = E.newMember($('devFam').value, lv); if (A.team.length < 6) A.team.push(m); else A.box.push(m); msg = `Added ${mset(m).species}${A.team.includes(m) ? ' to your team' : ' to the Farm'}.`; }
   else if (act === 'heal') { advHealAll(); msg = 'Everything healed.'; }
   else if (act === 'setmoney') { A.money = Math.max(0, +$('devMoney').value || 0); msg = 'Money set.'; }
+  else if (act === 'omegaseeds') { A.items[24] = 5; msg = 'You have 5 Omega Seeds. Give one to a Venuzoid in the Bagdex.'; }
   else if (act === 'helditems') { for (const h of E.HELD) if (!h.locked && (h.stack || !holdersOf(h.n).length)) A.items[h.n] = h.stack ? 5 : 1; msg = 'Gave every held item you can get (5 of each fruit).'; }
   else if (act === 'items') { for (const id of Object.keys(PRICES)) A.bag[id] = 99; msg = 'Gave 99 of every item.'; }
   else if (act === 'questsdone') { for (let q = 0; q < AREAS.length; q++) { const qq = ensureQuest(q); qq.done = true; qq.step = qq.legend ? 3 : 4; } msg = 'All side quests cleared.'; }
