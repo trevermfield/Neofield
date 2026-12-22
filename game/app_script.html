@@ -514,7 +514,10 @@ function translate(lines) {
       case '-immune': out.push({text: `It doesn't affect ${nm(id)}…`, cls: 'info'}); break;
       case '-crit': out.push({text: `A critical hit!`, fx: {side: s, kind: 'shake'}}); break;
       case '-miss': out.push({text: parts[2] ? `${Nm(parts[2])} avoided the attack!` : `The attack missed!`, cls: 'info'}); break;
-      case '-fail': out.push({text: `But it failed!`, cls: 'info'}); break;
+      case '-fail': {
+        const item = (parts.find(x => x && x.startsWith('[from] item: ')) || '').slice(13);
+        out.push({text: item ? `${Nm(id)}'s ${esc(advItem(item))} protected its stats!` : `But it failed!`, cls: 'info'}); break;
+      }
       case '-hitcount': out.push({text: `Hit ${esc(parts[2])} time${parts[2] === '1' ? '' : 's'}!`, cls: 'info'}); break;
       case '-status': {
         const st = parts[2];
@@ -588,9 +591,22 @@ function translate(lines) {
         const item = advItem(parts[2]);
         const tail = parts.slice(3).join(' ');
         let msg;
-        if (tail.includes('Knock Off')) msg = `${Nm(id)} lost its ${esc(item)}!`;
+        if (tail.includes('[silent]')) break;
+        if (tail.includes('[weaken]')) msg = `The ${esc(item)} weakened the attack!`;   // comes right after "ate its ..."
+        else if (parts[2] === 'Focus Sash') msg = `${Nm(id)} held on with its ${esc(item)}!`;
+        else if (parts[2] === 'Air Balloon') msg = `${Nm(id)}'s ${esc(item)} is gone!`;
+        else if (/Knock Off|stealeat|Incinerate|Corrosive Gas/.test(tail)) msg = `${Nm(id)} lost its ${esc(item)}!`;
         else if (tail.includes('[eat]')) msg = `${Nm(id)} ate its ${esc(item)}!`;
         else msg = `${Nm(id)} used up its ${esc(item)}.`;
+        out.push({text: msg, cls: 'info'});
+        break;
+      }
+      case '-item': {
+        const item = esc(advItem(parts[2])), tail = parts.slice(3).join(' ');
+        if (tail.includes('[silent]')) break;
+        const msg = tail.includes('ability: Frisk') ? `${Nm(id)} is holding ${item}!`
+          : tail.includes('[from]') ? `${Nm(id)} got ${item}!`
+            : parts[2] === 'Air Balloon' ? `${Nm(id)} floats in the air with its ${item}!` : `${Nm(id)} is holding ${item}!`;
         out.push({text: msg, cls: 'info'});
         break;
       }
@@ -601,6 +617,9 @@ function translate(lines) {
         else if (eff === 'ability: Sturdy') out.push({text: `${Nm(id)} endured the hit with Sturdy!`});
         else if (eff.startsWith('move: Infestation')) out.push({text: `${Nm(id)} is trapped by an infestation!`, cls: 'info'});
         else if (eff === 'confusion') out.push({text: `${Nm(id)} is confused!`, cls: 'info'});
+        else if (eff === 'item: Safety Goggles') out.push({text: `${Nm(id)}'s ${esc(advItem('Safety Goggles'))} blocked ${esc(parts[3] || 'the move')}!`, cls: 'info'});
+        else if (eff === 'item: Quick Claw') out.push({text: `${Nm(id)} can move first thanks to its ${esc(advItem('Quick Claw'))}!`, cls: 'info'});
+        else if (eff === 'item: Leppa Berry') out.push({text: `${Nm(id)}'s ${esc(parts[3] || 'move')} got PP back!`, cls: 'info'});
         break;
       }
       case '-start': {
@@ -613,6 +632,8 @@ function translate(lines) {
       case '-end': {
         const eff = (parts[2] || '').replace('move: ', '');
         if (eff === 'Encore') out.push({text: `${Nm(id)}'s encore ended.`, cls: 'info'});
+        else if (eff === 'confusion' && !parts.includes('[silent]')) out.push({text: `${Nm(id)} is no longer confused.`, cls: 'info'});
+        else if (['Taunt', 'Disable', 'Torment', 'Heal Block'].includes(eff) && !parts.includes('[silent]')) out.push({text: `${Nm(id)} is free from ${eff}.`, cls: 'info'});
         break;
       }
       case '-message': out.push({text: esc(parts[1]), cls: 'info'}); break;

@@ -50,6 +50,7 @@ One object per save slot. Notable fields: `team`, `box` (the Farm), `dex`, `pos`
 - `setAtLevel(..., {item})` and `playerSets` put the held item on the battle set. The Battle Hall's "Adventure team" gets the same items. Fruits eaten in a Hall battle are not used up (only Adventure's `readAdvHP` clears `m.held` when `E.fruitWasEaten`).
 - Locked items (`LOCKED` in `items.js`: 10, 24, 43, 53, 60) show as "???" with no art, name or text and have no battle code yet. Remove a number from `LOCKED` to unlock it (10 also needs the Abyssal and Ascendant types; 24 needs Omega evolution).
 - The Bagdex is a full-screen overlay (`#bagdex`, code under "Bagdex: held items" in `app_script.html`), opened from the Bag ("View Bagdex") and from the battle bag (view only). Give and Take only work outside battle. Items return to the bag when a Mon is released or traded. Until Stage 2 (where to find items) ships, the Bagdex button only shows in Developer mode (`bagdexOn()`); the Developer tools have a "Every held item" button.
+- Tests: `node game/bagdex_test.mjs` (table, names, art) and `node game/bagdex_battle_test.mjs` (every item's effect in a real battle). Run both after changing `items.js`; a newly unlocked item must be added to the battle test. Item lines in the battle log are in `translate()` (`-item`, `-enditem`, `-activate`, `-fail`).
 - Art #51 (Forced Recall) is withheld: the supplied picture looks like a third-party card. `www/items/51.webp` does not exist; the row shows a "?" until family-made art replaces it.
 
 ## Battle engine details (`@pkmn/sim`)

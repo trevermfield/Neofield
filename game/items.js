@@ -128,7 +128,7 @@ export function shownItemName(simName) { return SHOWN.get(toID(simName)) || simN
 export function fruitWasEaten(p, n) {
   if (!isFruit(n) || !p) return false;
   const base = toID(simItem(n));
-  return !p.item && toID(p.lastItem) === base;
+  return toID(p.item) !== base && toID(p.lastItem) === base;   // it may hold something else by now (Trick, Thief)
 }
 // 15% estimate for damage hints
 export function grayBoost(simName, type) {
