@@ -4391,7 +4391,7 @@ function renderBagdex() {
     const free = freeCount(h.n), holders = holdersOf(h.n);
     let state = '', btn = '';   // the Take and Give buttons already say who holds it, so the line only shows for fruit counts and when there is no button (in battle, or not obtained)
     if (h.stack) {
-      state = `You have ${free}`;
+      state = `You have ${free}${holders.length ? `, plus ${holders.length} held by ${holders.length === 1 ? 'a Mon' : 'Mons'}` : ''}`;   // who holds it is left to the Team and Farm screens (wild Mons bring fruits as a surprise)
       if (free > 0 && !bdBattle) btn = `<button class="btn primary" data-give="${h.n}" type="button">Give</button>`;
     } else if (holders.length) {
       const o = holders[0];
@@ -5016,6 +5016,9 @@ function addCaught(c) {
   const m = E.newMember(c.family, c.level, c.lustrous);
   m.met = {where: caughtWhere(), t: Date.now()}; m.kos = 0;
   m.frac = Math.max(0.01, c.frac);
+  // Some wild Mons hold a fruit. It is only added now, after the battle, so it can never be eaten, seen or knocked off in the fight.
+  // The catch message does not mention it on purpose: it is a surprise for the Team or Farm screen.
+  if (A.regional && Math.random() < E.WILD_HELD_CHANCE) m.held = E.randomFruit();
   const name = mset(m).species;
   if (A.team.length < 6) { A.team.push(m); syncDexFromTeam(); return `${name} joined your team!`; }
   A.box.push(m); syncDexFromTeam();
