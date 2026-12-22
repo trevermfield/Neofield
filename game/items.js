@@ -141,6 +141,8 @@ export function grayBoost(simName, type) {
 export const START_ITEMS = [1, 2, 3];
 // Chance to find a fruit after beating or catching a wild Mon.
 export const FRUIT_CHANCE = 0.4;
+// Chance that a wild Mon you catch turns out to be holding a fruit.
+export const WILD_HELD_CHANCE = 0.33;
 // The one-of-a-kind items come in this order: all the gray ones, then blue, purple and gold.
 export const TIERS = ['gray', 'blue', 'purple', 'gold'];
 const pick = a => a[Math.floor(Math.random() * a.length)];
