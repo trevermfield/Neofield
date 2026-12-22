@@ -241,6 +241,11 @@ textarea { width: 100%; box-sizing: border-box; min-height: 160px; background: v
 .ringpulse { animation: ringpulse 1.6s ease-in-out infinite; }
 /* Bag */
 .bagrow { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+/* Team & bag: items down the left, the Bagdex button on the right, as tall as the first item */
+.bagcols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.bagcols #jbagItems, .bagcols .bagrow { display: contents; }
+.bagcols .bagitem { grid-column: 1; }
+.bagcols #jbagDex { grid-column: 2; grid-row: 1; }
 .bagitem { text-align: left; border: 1px solid var(--line); background: var(--panel); border-radius: var(--r); padding: 9px 10px; display: flex; flex-direction: column; gap: 2px; }
 .bagitem b { font-size: 14px; display: flex; justify-content: space-between; gap: 6px; }
 .bagitem b span { font-variant-numeric: tabular-nums; color: var(--accent); }
@@ -1189,7 +1194,7 @@ img.monart { object-fit: contain; user-select: none; -webkit-user-drag: none; }
   <section class="screen" id="jbag" hidden>
     <div class="scroll">
       <header class="guidehead"><h1>Team &amp; bag</h1><button class="btn" id="jbagShare" type="button" hidden aria-pressed="true"></button><button class="btn" id="jbagBack">Back to map</button></header>
-      <div class="section"><h2>Bag</h2><div class="bagrow" id="jbagItems"></div><p class="note" id="jbagNote">Pick an item, then the Mon to use it on.</p><div class="row"><button class="btn" id="jbagDex" type="button" hidden>View Bagdex</button></div></div>
+      <div class="section"><h2>Bag</h2><div class="bagcols"><div id="jbagItems"></div><button class="btn" id="jbagDex" type="button" hidden>View Bagdex</button></div><p class="note" id="jbagNote">Pick an item, then the Mon to use it on.</p></div>
       <div class="section"><h2>Your team</h2><div class="swaps" id="jbagTeam"></div></div>
     </div>
   </section>
