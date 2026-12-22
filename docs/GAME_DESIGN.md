@@ -39,6 +39,18 @@
 - Mega evolutions are paused. Legendaries with healing moves (Rensylk, Aerialyn): no change; they stay difficult.
 - A save named exactly **Foster** has a "Shared XP" toggle on the Team & bag screen. Off: only Mons that fought earn XP (including flat Elite Four XP). On is the default.
 
+## Held items and the Bagdex (Tyler, December 2026)
+- 60 items. Colors are only visual groups (gray pendants and charms, green fruits and seeds, blue utility, purple tactics, gold power). Most items work exactly like the real item they are based on, under a new name; the gray ones are custom (+15% to two types).
+- One item per Mon, on the team or in the Farm. Fruits and seeds (green) stack and are used up for good when they trigger; the Mon holds nothing afterwards. Every other item exists once and can be held by one Mon. Items that fire once in battle (herbs, Sigils, Forced Recall and so on) act like their real item (inert for the rest of that battle) and are held again after the fight.
+- Moves that knock off, steal or swap an item only matter during that battle; each Mon has its original item after the fight (unless it was a fruit that was used up).
+- Items can be given and taken only outside battle. The Bagdex can be viewed in and out of battle. Taking an item is also possible from a Mon's team card and from the Farm.
+- A Mon you trade away or release never takes its item: it goes back to your bag.
+- The Bagdex shows every non-locked item from the start of any new game and New Game+, with "Not obtained yet" until you find it. Locked items show "???" (no art, name or text). Locked for now: 10 Strange Coin (needs the Abyssal and Ascendant types), 24 Omega Seed (Omega evolution), 43 Blazing Orb, 53 Reversal Herb, 60 Battle Vest.
+- Held items also work in the Battle Hall with the Adventure team.
+- Where items come from (Tyler, December 21, 2026): every playthrough starts with #1 Sapphire, #2 Ruby and #3 Emerald Pendant. The other 39 one-of-a-kind items come one each from the 17 gym leaders, 17 side quest trainers and 5 Laurel Pass trainers, on the first win only. Each gives a random item from the first color that is not finished: gray, blue, purple, then gold. Beating or catching any wild Mon has a 40% chance to give a random fruit (fleeing gives nothing). No held items are sold in shops. Lillian explains held items after you beat her.
+- Saves from before this get the pendants and one item for each gym and trainer already beaten, all at once. If such a save has already won the Victory Summit, all 17 side quest trainers count as beaten, because the reset after a Summit win erases which ones were.
+- Enemy trainers may hold items later; today they hold none.
+
 ## Style
 - Short, friendly in-game text. No real private people's details in the game.
 - Saves of existing players must keep working.

@@ -217,11 +217,12 @@ function showLeadScreen() {
     : `Online battle. ${battle.activePerHalf > 1 ? `Pick ${leadNeed()} Mon${leadNeed() === 1 ? '' : 's'} to send out first, in order.` : 'Pick who goes out first.'} ${foe.name} is choosing too.`;
   $('foeRoster').innerHTML = battle[FOE].pokemon.filter(p => p.name !== 'Nobody').map(p => `${esc(p.species.name)} <span class="lvl">Lv ${p.level}</span> ${typesHTML(p.species.types)}`).join('<br>');
   const carry = ctx && ctx.kind !== undefined;
+  const leadItem = n => neoItems() ? E.shownItemName(n) : n;   // Bagdex items show their Neofield name
   $('leadList').innerHTML = battle[ME].pokemon.map((p, i) => {
     if (p.name === 'Nobody') return '';
     const pct = p.maxhp ? p.hp / p.maxhp * 100 : 0;
     const hpBar = carry ? `<span class="hpmini"><i style="width:${pct}%;background:${hpColor(pct)}"></i></span><small>${p.fainted ? 'Fainted' : `${p.hp}/${p.maxhp} HP`} ${p.status && !p.fainted ? statusPill(p.status, true) : ''}</small>` : '';
-    return `<button class="pick" id="lead-${i}" data-i="${i + 1}" ${p.fainted ? 'disabled' : ''}><div><b><span class="ord" hidden></span>${esc(p.species.name)} <span class="lvl">Lv ${p.level}</span></b><small>${esc(p.item ? E.Dex.items.get(p.item).name : '')} · ${p.moveSlots.map(m => esc(m.move)).join(', ')}</small>${hpBar}</div>${typesHTML(p.species.types)}</button>`;
+    return `<button class="pick" id="lead-${i}" data-i="${i + 1}" ${p.fainted ? 'disabled' : ''}><div><b><span class="ord" hidden></span>${esc(p.species.name)} <span class="lvl">Lv ${p.level}</span></b><small>${esc(p.item ? leadItem(E.Dex.items.get(p.item).name) : '')} · ${p.moveSlots.map(m => esc(m.move)).join(', ')}</small>${hpBar}</div>${typesHTML(p.species.types)}</button>`;
   }).join('') + (battle.activePerHalf > 1 ? `<button class="btn primary leadgo" id="leadGo" disabled>Send out</button>` : '');
   $('leadBack').textContent = mode !== 'cpu' ? 'Back to lobby' : ctx && ctx.kind === 'journey' ? 'Back to map' : 'Back';
   show('lead');
@@ -432,6 +433,11 @@ function parseHP(str, side) {
 }
 function pctOf(side) { const v = view[side]; return v.maxhp ? v.hp / v.maxhp * 100 : 0; }
 
+// Bagdex names are shown in the Adventure and wherever your Adventure team fights in the Battle Hall
+function neoItems() {
+  if (ctx && (ctx.kind === 'adventure' || ctx.kind === 'journey')) return ctx.kind === 'adventure';
+  const t = myTeam(); return !!t && t.kind === 'adv';
+}
 function translate(lines) {
   const out = [];
   const foeName = foe.name;
@@ -441,7 +447,8 @@ function translate(lines) {
   const ownerOf = id => (ctx && ctx.fight && ctx.fight.owners && ctx.fight.owners[nick(id)]) || foeName;   // doubles and triples: whose Mon is it
   const Nm = id => sideOf(id) === ME ? `<span class="key">${esc(nick(id))}</span>` : foe.wild ? `Wild <span class="key">${esc(nick(id))}</span>` : `${esc(ownerOf(id))}'s <span class="key">${esc(nick(id))}</span>`;
   const nm = Nm;
-  const fromTag = parts => { const f = parts.find(x => x && x.startsWith('[from]')); return f ? f.slice(7).replace(/^(item|ability|move): /, '').trim() : ''; };
+  const neo = neoItems(), advItem = n => neo ? E.shownItemName(n) : n;   // Bagdex items hold a real item's code under a new name
+  const fromTag = parts => { const f = parts.find(x => x && x.startsWith('[from]')); if (!f) return ''; const n = f.slice(7).replace(/^(item|ability|move): /, '').trim(); return f.slice(7).startsWith('item:') ? advItem(n) : n; };
   const teamOf = s => s.startsWith(ME) ? 'your team' : `${esc(foeName)}'s team`;
 
   for (let i = 0; i < lines.length; i++) {
@@ -512,7 +519,10 @@ function translate(lines) {
       case '-immune': out.push({text: `It doesn't affect ${nm(id)}…`, cls: 'info'}); break;
       case '-crit': out.push({text: `A critical hit!`, fx: {side: s, kind: 'shake'}}); break;
       case '-miss': out.push({text: parts[2] ? `${Nm(parts[2])} avoided the attack!` : `The attack missed!`, cls: 'info'}); break;
-      case '-fail': out.push({text: `But it failed!`, cls: 'info'}); break;
+      case '-fail': {
+        const item = (parts.find(x => x && x.startsWith('[from] item: ')) || '').slice(13);
+        out.push({text: item ? `${Nm(id)}'s ${esc(advItem(item))} protected its stats!` : `But it failed!`, cls: 'info'}); break;
+      }
       case '-hitcount': out.push({text: `Hit ${esc(parts[2])} time${parts[2] === '1' ? '' : 's'}!`, cls: 'info'}); break;
       case '-status': {
         const st = parts[2];
@@ -583,12 +593,25 @@ function translate(lines) {
       }
       case '-mega': out.push({text: `${Nm(id)} Mega Evolved into <b>Mega ${esc(parts[2])}</b>!`, cls: 'good'}); break;
       case '-enditem': {
-        const item = parts[2];
+        const item = advItem(parts[2]);
         const tail = parts.slice(3).join(' ');
         let msg;
-        if (tail.includes('Knock Off')) msg = `${Nm(id)} lost its ${esc(item)}!`;
+        if (tail.includes('[silent]')) break;
+        if (tail.includes('[weaken]')) msg = `The ${esc(item)} weakened the attack!`;   // comes right after "ate its ..."
+        else if (parts[2] === 'Focus Sash') msg = `${Nm(id)} held on with its ${esc(item)}!`;
+        else if (parts[2] === 'Air Balloon') msg = `${Nm(id)}'s ${esc(item)} is gone!`;
+        else if (/Knock Off|stealeat|Incinerate|Corrosive Gas/.test(tail)) msg = `${Nm(id)} lost its ${esc(item)}!`;
         else if (tail.includes('[eat]')) msg = `${Nm(id)} ate its ${esc(item)}!`;
         else msg = `${Nm(id)} used up its ${esc(item)}.`;
+        out.push({text: msg, cls: 'info'});
+        break;
+      }
+      case '-item': {
+        const item = esc(advItem(parts[2])), tail = parts.slice(3).join(' ');
+        if (tail.includes('[silent]')) break;
+        const msg = tail.includes('ability: Frisk') ? `${Nm(id)} is holding ${item}!`
+          : tail.includes('[from]') ? `${Nm(id)} got ${item}!`
+            : parts[2] === 'Air Balloon' ? `${Nm(id)} floats in the air with its ${item}!` : `${Nm(id)} is holding ${item}!`;
         out.push({text: msg, cls: 'info'});
         break;
       }
@@ -599,6 +622,9 @@ function translate(lines) {
         else if (eff === 'ability: Sturdy') out.push({text: `${Nm(id)} endured the hit with Sturdy!`});
         else if (eff.startsWith('move: Infestation')) out.push({text: `${Nm(id)} is trapped by an infestation!`, cls: 'info'});
         else if (eff === 'confusion') out.push({text: `${Nm(id)} is confused!`, cls: 'info'});
+        else if (eff === 'item: Safety Goggles') out.push({text: `${Nm(id)}'s ${esc(advItem('Safety Goggles'))} blocked ${esc(parts[3] || 'the move')}!`, cls: 'info'});
+        else if (eff === 'item: Quick Claw') out.push({text: `${Nm(id)} can move first thanks to its ${esc(advItem('Quick Claw'))}!`, cls: 'info'});
+        else if (eff === 'item: Leppa Berry') out.push({text: `${Nm(id)}'s ${esc(parts[3] || 'move')} got PP back!`, cls: 'info'});
         break;
       }
       case '-start': {
@@ -611,6 +637,8 @@ function translate(lines) {
       case '-end': {
         const eff = (parts[2] || '').replace('move: ', '');
         if (eff === 'Encore') out.push({text: `${Nm(id)}'s encore ended.`, cls: 'info'});
+        else if (eff === 'confusion' && !parts.includes('[silent]')) out.push({text: `${Nm(id)} is no longer confused.`, cls: 'info'});
+        else if (['Taunt', 'Disable', 'Torment', 'Heal Block'].includes(eff) && !parts.includes('[silent]')) out.push({text: `${Nm(id)} is free from ${eff}.`, cls: 'info'});
         break;
       }
       case '-message': out.push({text: esc(parts[1]), cls: 'info'}); break;
@@ -881,7 +909,7 @@ function renderControls() {
     html += `<div class="prompt">Choose your next Mon.</div>`;
   }
   if (panel === 'bag' && !forced && usesBag()) {
-    html += bagButtons(bagNow(), bagSel, true);
+    html += bagButtons(bagNow(), bagSel, true) + bagdexBattleBtn();
     if (!bagSel) html += '<div class="prompt">Pick an item. Using one takes your turn.</div>';
     if (bagSel && E.ITEMS[bagSel].ball) {
       const foeMon = battle.p2.active[0], n = bagNow()[bagSel] || 0;
@@ -961,7 +989,7 @@ function renderControlsMulti(req) {
   const usedMega = mc.parts.some(p => /mega$/.test(p));
   let html = `<div class="mpick">`;
   if (forced) {
-    html += `<div class="prompt">Choose a replacement for the fainted Mon.</div><div class="swaps">${mcBench(req).map(x => swapBtn(x)).join('')}</div>`;
+    html += `<div class="prompt">${me && !me.fainted ? `Choose a Mon to switch in for ${mcName(me)}.` : 'Choose a replacement for the fainted Mon.'}</div><div class="swaps">${mcBench(req).map(x => swapBtn(x)).join('')}</div>`;
   } else if (mc.stage === 'target') {
     const m = act.moves[mc.move - 1], mv = E.Dex.moves.get(m.id);
     const locs = E.targetLocs(battle, me, m.target || mv.target);
@@ -986,7 +1014,7 @@ function renderControlsMulti(req) {
       ${act && act.canMegaEvo && !usedMega ? '<label class="mega"><input type="checkbox" id="megaBox"> Mega Evolve</label>' : ''}
     </div>`;
     if (panel === 'bag' && usesBag()) {
-      html += bagButtons(bagNow(), bagSel, true);
+      html += bagButtons(bagNow(), bagSel, true) + bagdexBattleBtn();
       if (!bagSel) html += '<div class="prompt">Pick an item. Using one takes this Mon\'s turn.</div>';
       else html += `<div class="prompt">${esc(E.ITEMS[bagSel].desc)} Use it on which Mon?</div><div class="swaps">` + battle.p1.pokemon.map((p, i) => {
         const prob = E.itemProblem(bagSel, p), pct = p.maxhp ? p.hp / p.maxhp * 100 : 0;
@@ -1069,6 +1097,7 @@ function commitMulti() {
 
 $('controls').addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t || t.disabled || playing) return;
+  if (t.dataset.bagdexview) { openBagdex(true); return; }
   if (isMulti()) { multiClick(t); return; }
   if (t.id === 'catchThrow' || t.id === 'bagThrow') { throwBall(); return; }
   if (t.id === 'catchNo') { finishWild(); return; }
@@ -1371,7 +1400,8 @@ function abilityLine(sp, current) {
 }
 function dexCard(set, idx) {
   const sp = E.Dex.species.get(set.species);
-  const item = set.item ? E.Dex.items.get(set.item) : null;
+  const hd = set.held ? E.heldInfo(set.held) : null;   // a Bagdex item: show its Neofield name and text
+  const item = hd ? {name: hd.name, shortDesc: hd.desc} : set.item ? E.Dex.items.get(set.item) : null;
   const ab = E.Dex.abilities.get(set.ability);
   const nat = E.Dex.natures.get(set.nature || 'Serious');
   const evs = STAT_ORDER.filter(s => set.evs && set.evs[s]).map(s => `${set.evs[s]} ${STAT_LABEL[s]}`).join(' / ') || 'None';
@@ -2306,7 +2336,7 @@ function hallOfFame() {
 
 // --- team & bag between battles ---
 let jBagSel = null;
-function openBag() { jBagSel = null; renderBag(); $('jbagShare').hidden = true; show('jbag'); }
+function openBag() { jBagSel = null; renderBag(); $('jbagShare').hidden = true; $('jbagDex').hidden = true; show('jbag'); }
 function renderBag() {
   $('jbagItems').innerHTML = bagButtons(J.bag, jBagSel);
   const note = $('jbagNote');
@@ -2528,6 +2558,7 @@ function openAdvMap({fromBattle, msg, force} = {}) {
     if (A.regional && A.loc != null) placeMarkerOnRoute(A.loc);
     if (labAt) labMarker();
     if (msg) toast(msg, 4600);
+    if (!fromBattle && A.heldNote && !talkQueue) { heldIntro(); return; }
     // The aide's Cryodon must never be missed: if you are past the Route 6 stage and it has not come yet, it comes now (not only when Route 6 is tapped)
     if (!fromBattle && A.regional && !A.cryoGift && (A.done || A.pos >= 5)) { oklaAide(); return; }
     if (!fromBattle && !msg) oklaNote();
@@ -2635,7 +2666,10 @@ function applyAdvHP() {
 function readAdvHP() {
   for (const p of battle.p1.pokemon) {
     const i = ctx.names.indexOf(p.name);
-    if (i >= 0) A.team[i].frac = p.fainted ? 0 : p.hp / p.maxhp;
+    if (i >= 0) {
+      A.team[i].frac = p.fainted ? 0 : p.hp / p.maxhp;
+      if (A.team[i].held && E.fruitWasEaten(p, A.team[i].held)) A.team[i].held = 0;   // fruits and seeds are used up; every other item is still held after the fight
+    }
   }
 }
 function advTrain() {
@@ -2798,7 +2832,7 @@ function ensureMoves(m) {
   if (!Array.isArray(m.moves) || !m.moves.length) m.moves = E.startingMoves(m.final, m.level, m.tutored || []);
   return m.moves;
 }
-function mset(m) { ensureMoves(m); return E.setAtLevel(m.final, m.level, {tutored: m.tutored, moves: m.moves, noItem: true}); }
+function mset(m) { ensureMoves(m); return {...E.setAtLevel(m.final, m.level, {tutored: m.tutored, moves: m.moves, noItem: true}), held: m.held || 0}; }
 function moveCardHTML(name, tag, extraClass, attrs) {
   const mv = E.moveInfo(name);
   const bits = [mv.category, mv.power ? `Power ${mv.power}` : '', mv.accuracy ? `Accuracy ${mv.accuracy}%` : 'Never misses', `Max PP ${mv.pp}`].filter(Boolean).join(' · ');
@@ -3035,7 +3069,8 @@ function summaryHTML(lines) {
 }
 function advResult(icon, color, title, text, lines, buttons) {
   battleOff();
-  $('result').innerHTML = `${emblem(icon, color)}<h3>${esc(title)}</h3><p>${text}</p>${lines && lines.length ? summaryHTML(lines) : ''}<div class="row" style="justify-content:center">${buttons}</div>`;
+  const items = heldFound.splice(0).map(heldCard).join('');
+  $('result').innerHTML = `${emblem(icon, color)}<h3>${esc(title)}</h3><p>${text}</p>${items}${lines && lines.length ? summaryHTML(lines) : ''}<div class="row" style="justify-content:center">${buttons}</div>`;
   $('overlay').hidden = false;
 }
 
@@ -3058,6 +3093,7 @@ async function advBattleOver(won) {
       null, `<button class="btn primary" id="aToMap">Back to map</button>`);
     return;
   }
+  if (WILD_FIGHTS.includes(fight.type)) findFruit();
   const xpEvents = awardFightXP(fight);
   if (fight.type === 'train') {
     const lines = await showGrowth(xpEvents);
@@ -3128,7 +3164,7 @@ async function advBattleOver(won) {
   }
   if (fight.type === 'trailTrainer') {
     const prize = trainerPrize(fight.lv);
-    A.money += prize; A.trail.t[fight.idx] = true;
+    A.money += prize; A.trail.t[fight.idx] = true; winHeld(TRAIL_TRAINERS[fight.idx]);
     const through = TRAIL_TRAINERS.every((_, i) => A.trail.t[i]) && A.travelled < advDest();
     if (through) A.travelled = advDest();
     saveA();
@@ -3173,7 +3209,7 @@ async function advBattleOver(won) {
     return;
   }
   if (fight.type === 'questTrainer') {
-    const q = A.quests[fight.quest]; q.step = 4; q.done = true;
+    const q = A.quests[fight.quest]; q.step = 4; q.done = true; winHeld(AREAS[fight.quest].trainer);
     const prize = trainerPrize(q.refresh ? q.refresh.lv : q.level);
     A.money += prize;
     const got = addItems(A.bag, {hyperpotion: 2, fullrestore: 1, revive: 1});
@@ -3188,14 +3224,14 @@ async function advBattleOver(won) {
   if (fight.type === 'e4') { battleOff(); bgmStart('hall', {fade: 3, vol: .45});   // the hall music comes back while the trainers talk
     await e4Talk({...E4_FIGHTS[fight.stage.key], key: fight.stage.key}, 'win'); }
   else if (fight.type === 'champion') await championDefeat(isTT() ? 'How you doing little Tony? ...bad' : fight.mirror ? (summitAnna() ? 'Well played. Some things cannot be owned.' : MIRROR_LINES.defeat) : undefined, isTT());
-  else await talk(fight.speaker, LINES[fight.stage.key].win);
+  else await talk(fight.speaker, fight.stage.key === 'lillian' && fight.type === 'gym' ? [LINES.lillian.win[0], ...LILLIAN_HELD, ...LINES.lillian.win.slice(1)] : LINES[fight.stage.key].win);
   if (fight.type === 'champion') { gloomOff(); await finale(); }
   endBattleQuietly(); ctx = null;
   if (fight.type === 'gym') {
     const L = LEADERS[fight.stage.key];
     badgesFor(A.difficulty)[fight.stage.key] = true; store.set('badgeBook', badgeBook);
     const prize = gymPrize(fight.level);
-    A.money += prize; A.pos++; A.townAt = null;
+    A.money += prize; A.pos++; A.townAt = null; winHeld(fight.stage.key);
     const lines = await showGrowth(xpEvents);
     advHealAll();
     const got = addItems(A.bag, {hyperpotion: 2, fullrestore: 1, revive: 1});
@@ -4233,7 +4269,7 @@ function renderShareBtn() {
   b.title = on ? 'Mons that sit out still earn some XP. Tap to turn off.' : 'Only Mons that fought earn XP. Tap to turn on.';
 }
 $('jbagShare').addEventListener('click', () => { A.noShareXp = !A.noShareXp; saveA(); renderShareBtn(); toast(A.noShareXp ? 'Shared XP off: only Mons that fight earn XP.' : 'Shared XP on: the whole team earns XP.'); });
-function openAdvBag(from) { advBagFrom = from; advBagSel = null; mapMode = 'adventure'; delete $('jbagNote').dataset.msg; renderAdvBag(); renderShareBtn(); show('jbag'); }
+function openAdvBag(from) { advBagFrom = from; advBagSel = null; mapMode = 'adventure'; delete $('jbagNote').dataset.msg; renderAdvBag(); renderShareBtn(); $('jbagDex').hidden = !bagdexOn(); show('jbag'); }
 function renderAdvBag() {
   $('jbagItems').innerHTML = bagButtons(A.bag, advBagSel);
   const note = $('jbagNote');
@@ -4269,6 +4305,123 @@ $('jbagTeam').addEventListener('click', e => {
 });
 
 
+
+// ---------- Bagdex: held items ----------
+// Every Mon holds at most one item (m.held = Bagdex number). A.items has the free (not held) copies of each item.
+// Fruits and seeds stack and are used up in battle; every other item exists once. Held items are locked during a battle.
+const bagdexOn = () => !!(A && A.regional);
+const heldName = n => { const h = E.heldInfo(n); return h ? h.name : ''; };
+const freeCount = n => (A.items && A.items[n]) || 0;
+function holdersOf(n) {
+  const out = [];
+  A.team.forEach((m, i) => { if (m.held === n) out.push({m, i, where: 'Team'}); });
+  (A.box || []).forEach((m, i) => { if (m.held === n) out.push({m, i, where: 'Farm'}); });
+  return out;
+}
+function returnHeld(m) { if (m && m.held) { A.items[m.held] = freeCount(m.held) + 1; m.held = 0; } }   // the item goes back to your bag
+function takeItem(m) { returnHeld(m); }
+function giveItem(n, m) {   // gives a free copy of item n to Mon m; a Mon that already holds one gives it back first
+  if (!m || freeCount(n) < 1) return false;
+  returnHeld(m);
+  A.items[n] = freeCount(n) - 1; m.held = n;
+  return true;
+}
+// Where items come from: three pendants at the start, one item from each gym leader, side quest trainer and Laurel Pass trainer
+// (first win only), and fruits after wild battles. A.itemsWon = {who gave it: item number}. The keys are names, never list positions.
+const LILLIAN_HELD = ['Have you tried those pendants yet? Give one to a Mon to hold, and it can really help in battle.',
+  "Here's another item for you. Keep an eye out for more, and look for Fruits in the wild!"];
+const heldFound = [];   // item numbers to show on the next result screen
+function heldCard(n) {
+  const h = E.heldInfo(n);
+  return `<div class="heldgot" style="--c:${E.GROUPS[h.group].color}"><div class="bdart">${h.art ? `<img src="${h.art}" alt="" draggable="false">` : '?'}</div><div><b>You ${h.stack ? (/^[AO]/.test(h.name) ? 'found an' : 'found a') : 'got'} ${esc(h.name)}!</b><small>${esc(h.desc)}</small></div></div>`;
+}
+const ownsHeld = n => freeCount(n) > 0 || holdersOf(n).length > 0;
+function winHeld(who, quiet) {
+  if (!A.regional || A.itemsWon[who]) return 0;
+  const n = E.nextHeldItem(new Set(E.HELD_NUMBERS.filter(ownsHeld)));
+  if (!n) return 0;
+  A.items[n] = 1; A.itemsWon[who] = n;
+  if (!quiet) heldFound.push(n);
+  return n;
+}
+function findFruit() {
+  if (!A.regional || Math.random() >= E.FRUIT_CHANCE) return;
+  const n = E.randomFruit();
+  A.items[n] = freeCount(n) + 1; heldFound.push(n);
+}
+// Runs when a save is started or loaded: hands over the pendants and an item for everyone already beaten who has not given one yet.
+function syncHeld(isNew) {
+  if (!A || !E || !A.regional) return;
+  const first = !A.itemsWon;   // a save from before items could be found
+  A.itemsWon = A.itemsWon || {}; A.items = A.items || {};
+  let got = 0;
+  if (!A.itemsWon.start) { for (const n of E.START_ITEMS) if (!ownsHeld(n)) A.items[n] = 1; A.itemsWon.start = 1; }
+  for (const k of A.order.slice(0, A.pos)) if (winHeld(k, true)) got++;
+  // after a Summit win every side quest opens again, and an older save cannot tell which ones were cleared before: count them all
+  for (let i = 0; i < LEG0; i++) { const q = A.quests[i]; if (q && (q.done || (first && q.refresh)) && winHeld(AREAS[i].trainer, true)) got++; }
+  TRAIL_TRAINERS.forEach((t, i) => { if (A.trail.t[i] && winHeld(t, true)) got++; });
+  if (first) A.heldNote = {isNew: !!isNew, got};
+  if (first || got) saveA();
+}
+// Prof. Okla tells you about held items once, on the map
+async function heldIntro() {
+  const {isNew, got} = A.heldNote; delete A.heldNote; saveA();
+  await talk(PROF, isNew ? ['Your Mons can hold items! I put the Sapphire, Ruby and Emerald Pendants in your bag.', 'Open Bag, then View Bagdex, to give one to a Mon.']
+    : ['Big news! Your Mons can hold items now.', `I put three pendants in your bag${got ? `, plus ${got} more item${got > 1 ? 's' : ''} for the gyms and trainers you already beat` : ''}. Open Bag, then View Bagdex, to give them to your Mons.`]);
+}
+const monLabel = m => `${esc(mset(m).species)} level ${m.level}`;
+let bdBattle = false, bdGive = null, bdMsg = '';
+const bagdexBattleBtn = () => bagdexOn() && ctx && ctx.kind === 'adventure' ? '<div class="row"><button class="btn" id="bagdexView" data-bagdexview="1" type="button">Bagdex</button></div>' : '';
+function openBagdex(inBattle) { bdBattle = !!inBattle; bdGive = null; bdMsg = ''; renderBagdex(); $('bagdex').hidden = false; $('bagdex').scrollTop = 0; }
+function renderBagdex() {
+  if (!A) return;
+  $('bdNote').textContent = bdBattle ? 'Held items are locked during a battle. You can look, but not give or take.' : (bdMsg || 'Give items to Mons on your team or the Farm.');
+  const pick = $('bdPick');
+  if (bdGive != null && !bdBattle) {
+    const h = E.heldInfo(bdGive);
+    const rows = [['Team', A.team], ['Farm', A.box || []]].map(([where, list]) => list.map((m, i) =>
+      `<button class="btn" data-giveto="${where}:${i}" type="button"><b>${monLabel(m)}</b> (${where})<small>${m.held ? esc(heldName(m.held)) : '[no held item]'}</small></button>`).join('')).join('');
+    pick.innerHTML = `<b>Give ${esc(h.name)} to which Mon?</b>${rows}<button class="btn" data-givecancel="1" type="button">Cancel</button>`;
+    pick.hidden = false;
+  } else pick.hidden = true;
+  const group = g => E.HELD.filter(h => h.group === g).map(h => {
+    if (h.locked) return `<div class="bdrow locked" id="bd-${h.n}" style="--c:${E.GROUPS[g].color}"><div class="bdart">?</div><div class="bdtxt"><b>#${h.n} ???</b><small>???</small></div></div>`;
+    const art = h.art ? `<img src="${h.art}" alt="" loading="lazy" draggable="false">` : '?';
+    const free = freeCount(h.n), holders = holdersOf(h.n);
+    let state = '', btn = '';
+    if (h.stack) {
+      state = `You have ${free}`;
+      if (free > 0 && !bdBattle) btn = `<button class="btn primary" data-give="${h.n}" type="button">Give</button>`;
+    } else if (holders.length) {
+      const o = holders[0];
+      state = `Held by ${monLabel(o.m)} (${o.where})`;
+      if (!bdBattle) btn = `<button class="btn" data-takefrom="${o.where}:${o.i}" type="button">Take from ${monLabel(o.m)} (${o.where})</button>`;
+    } else if (free > 0) {
+      state = 'Free to give';
+      if (!bdBattle) btn = `<button class="btn primary" data-give="${h.n}" type="button">Give</button>`;
+    } else state = 'Not obtained yet';
+    return `<div class="bdrow" id="bd-${h.n}" style="--c:${E.GROUPS[g].color}"><div class="bdart">${art}</div><div class="bdtxt"><b>#${h.n} ${esc(h.name)}</b><small>${esc(h.desc)}</small><span class="bdstate">${state}</span></div>${btn ? `<div class="bdbtn">${btn}</div>` : ''}</div>`;
+  }).join('');
+  $('bdList').innerHTML = Object.keys(E.GROUPS).map(g => `<div class="bdgroup"><h2><i style="--c:${E.GROUPS[g].color}"></i>${esc(E.GROUPS[g].label)}</h2><div class="bdlist">${group(g)}</div></div>`).join('');
+}
+$('jbagDex').addEventListener('click', () => openBagdex(false));
+$('bdBack').addEventListener('click', () => { $('bagdex').hidden = true; if (curScreen === 'jbag' && mapMode === 'adventure') renderAdvBag(); });
+$('bagdex').addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t || t.disabled || !A || bdBattle) return;
+  const keep = $('bagdex').scrollTop;
+  if (t.dataset.give != null) { bdGive = +t.dataset.give; bdMsg = ''; }
+  else if (t.dataset.givecancel) bdGive = null;
+  else if (t.dataset.giveto != null && bdGive != null) {
+    const [where, ix] = t.dataset.giveto.split(':'), m = (where === 'Team' ? A.team : A.box)[+ix];
+    const old = m && m.held ? heldName(m.held) : '';
+    if (giveItem(bdGive, m)) { bdMsg = `Gave ${heldName(bdGive)} to ${mset(m).species}.${old ? ` Its ${old} went back to your bag.` : ''}`; saveA(); }
+    bdGive = null;
+  } else if (t.dataset.takefrom != null) {
+    const [where, ix] = t.dataset.takefrom.split(':'), m = (where === 'Team' ? A.team : A.box)[+ix];
+    if (m && m.held) { bdMsg = `Took ${heldName(m.held)} from ${mset(m).species}.`; takeItem(m); saveA(); }
+  } else return;
+  renderBagdex(); $('bagdex').scrollTop = keep;
+});
 
 // ---------- your team (from the map) ----------
 function teamCard(set, idx, levelLabel, extra, meta) {
@@ -4306,7 +4459,7 @@ function openTeamView(from) {
         + `<div class="kv"><div class="lbl">Evolution</div><p class="evopath">${route}</p><p class="evopath">${next ? `Evolves into ${esc(next.species)} at level ${next.at}.` : 'Fully evolved.'}</p></div>`
         + `<div class="kv"><div class="lbl">Battle-set goal</div><p class="evopath">${(m.final.moves || []).map(esc).join(', ')}${tutor.length ? ` · The Move Tutor can teach ${tutor.slice(0, 6).map(esc).join(', ')}${tutor.length > 6 ? ` and ${tutor.length - 6} more` : ''} now.` : ''}</p></div>`;
       const art = artOf(set.species, m.lustrous);
-      const tools = A.regional && infoReturn !== 'battle' ? `<div class="teamtools">${i > 0 ? `<button class="btn" id="tofront-${i}" data-tofront="${i}">Make lead</button>` : '<span class="note">Leads your team</span>'}</div>` : '';
+      const tools = A.regional && infoReturn !== 'battle' ? `<div class="teamtools">${i > 0 ? `<button class="btn" id="tofront-${i}" data-tofront="${i}">Make lead</button>` : '<span class="note">Leads your team</span>'}${m.held ? `<button class="btn" id="takeitem-${i}" data-takeitem="team:${i}">Take ${esc(heldName(m.held))}</button>` : ''}</div>` : '';
       return `<div class="teamslot">${teamCard(set, i, `Lv ${m.level}`, (art ? `<div style="width:120px;height:120px;margin:0 auto">${art}</div>` : '') + extra, metaHTML(m))}${tools}</div>`;
     });
   } else if (J) {
@@ -4530,10 +4683,11 @@ function startRegionalAdventure(name, famKey, lus) {
     v: 2, regional: true, difficulty: newAdvDiff, teamKey: 'regional', playerName: name,
     team: [Object.assign(E.newMember(famKey, REG_START_LV, lus === undefined ? E.rollLustrous(E.familyOf(famKey).stages[0].id, true, LUS_RATES[newAdvDiff]) : lus), {met: {where: 'Given by Prof. Okla', t: Date.now(), gift: true}, kos: 0, ...(isTuckerName(name) ? {tk: true} : {})})], box: [], dex: ngCarry ? ngCarry.dex : {seen: {}, caught: {}}, loc: null,
     order: JORDER.slice(), pos: 0, e4: E4_KEYS.slice(), e4pos: 0, champTeam: null, summit: summitForName(name),
-    money: 1500, bag: {...ADV_START_BAG, pokeball: devMode ? 99 : 12}, quests: {}, questsV3: true, questsV4: true, dev: !!devMode, travelled: 0, done: false, loc: 0, shamburg: {step: [0, 0, 0], done: [false, false, false]}, trail: {t: []},
+    money: 1500, bag: {...ADV_START_BAG, pokeball: devMode ? 99 : 12}, quests: {}, questsV3: true, questsV4: true, items: {}, dev: !!devMode, travelled: 0, done: false, loc: 0, shamburg: {step: [0, 0, 0], done: [false, false, false]}, trail: {t: []},
   };
   if (ngCarry) { A.ng = ngCarry.ng; A.trophies = ngCarry.trophies; A.hof = ngCarry.hof; A.hofStart = ngCarry.hof; ngCarry = null; }   // hofStart: wins from earlier runs do not open Prof. Okla's lab in this one
   if (summitOpen()) setupOpenSummit();
+  syncHeld(true);
   touchProfile({name});
   saveA();
   openAdvMap({msg: 'You are on Route 1. Beat one wild Mon to reach the next town.'});
@@ -4550,6 +4704,7 @@ function migrateA() {
   if (!A) return;
   fixAbilities();
   A.box = A.box || []; A.dex = A.dex || {seen: {}, caught: {}};
+  A.items = A.items || {};   // Bagdex: free (not held) copies of each held item, by item number
   if (A.loc === undefined) A.loc = null;
   A.shamburg = A.shamburg || {step: [0, 0, 0], done: [false, false, false]};
   A.trail = A.trail || {t: []};
@@ -5067,7 +5222,7 @@ function openDev(msg) {
     <div class="section"><h2>Victory Summit version</h2><p class="note">Playing now: <b>${summitOpen() ? 'Default Victory Summit' : 'Tyler Victory Summit'}</b>. ${summitOpen() ? 'Seven random gym leaders (singles, singles, doubles, triples) and your own mirror as the Champion.' : 'The family fights and the Cancer Champion.'}</p>
       <div class="row"><button class="btn ${summitOpen() ? '' : 'primary'}" data-dev="summitclassic">Tyler Victory Summit</button><button class="btn ${summitOpen() ? 'primary' : ''}" data-dev="summitopen">Default Victory Summit</button></div>
       <p class="note">Switching resets your Summit progress so you can start it fresh.</p></div>
-    <div class="section"><h2>Money and items</h2><div class="row"><input type="number" min="0" id="devMoney" value="${A.money}" aria-label="Money"><button class="btn" data-dev="setmoney">Set money</button><button class="btn" data-dev="items">99 of every item</button></div>
+    <div class="section"><h2>Money and items</h2><div class="row"><input type="number" min="0" id="devMoney" value="${A.money}" aria-label="Money"><button class="btn" data-dev="setmoney">Set money</button><button class="btn" data-dev="items">99 of every item</button><button class="btn" data-dev="helditems">Every held item (Bagdex)</button></div>
       <p class="note">Mon Balls never run out on developer saves.</p></div>
     <div class="section"><h2>Your team</h2><div class="devmons">${A.team.map((m, i) => mrow(m, i, 'team')).join('')}</div></div>
     <div class="section"><h2>The Farm</h2><div class="devmons">${A.box.length ? A.box.map((m, i) => mrow(m, i, 'box')).join('') : '<p class="note">Empty.</p>'}</div></div>
@@ -5087,6 +5242,7 @@ $('devBody').addEventListener('click', e => {
   else if (act === 'add') { const lv = Math.max(1, Math.min(100, +$('devAddLv').value || 50)); const m = E.newMember($('devFam').value, lv); if (A.team.length < 6) A.team.push(m); else A.box.push(m); msg = `Added ${mset(m).species}${A.team.includes(m) ? ' to your team' : ' to the Farm'}.`; }
   else if (act === 'heal') { advHealAll(); msg = 'Everything healed.'; }
   else if (act === 'setmoney') { A.money = Math.max(0, +$('devMoney').value || 0); msg = 'Money set.'; }
+  else if (act === 'helditems') { for (const h of E.HELD) if (!h.locked && (h.stack || !holdersOf(h.n).length)) A.items[h.n] = h.stack ? 5 : 1; msg = 'Gave every held item you can get (5 of each fruit).'; }
   else if (act === 'items') { for (const id of Object.keys(PRICES)) A.bag[id] = 99; msg = 'Gave 99 of every item.'; }
   else if (act === 'questsdone') { for (let q = 0; q < AREAS.length; q++) { const qq = ensureQuest(q); qq.done = true; qq.step = qq.legend ? 3 : 4; } msg = 'All side quests cleared.'; }
   else if (act === 'questsreset') { A.quests = {}; msg = 'Side quests reset.'; }
@@ -5116,7 +5272,7 @@ function openFarm() {
       ? `<button class="btn" id="tofarm-${i}" data-tofarm="${i}" ${A.team.length <= 1 ? 'disabled' : ''}>Send to Farm</button>`
       : `<button class="btn" id="tomteam-${i}" data-toteam="${i}" ${A.team.length >= 6 ? 'disabled' : ''}>Add to team</button>`;
     const rk = kind + i, rel = `<button class="btn" id="rel-${kind}-${i}" data-rel="${kind}:${i}" ${kind === 'team' && A.team.length <= 1 ? 'disabled' : ''}>${farmRel === rk ? 'Tap again to release' : 'Release'}</button>`;
-    return `<div class="boxmon">${artOf(set.species, m.lustrous)}<b>${esc(set.species)} <span class="lvl">Lv ${m.level}</span></b>${typesHTML(E.Dex.species.get(set.species).types)}<small class="note">${m.frac <= 0 ? 'Fainted' : `${pct}% HP`}</small>${btn}${rel}</div>`;
+    return `<div class="boxmon">${artOf(set.species, m.lustrous)}<b>${esc(set.species)} <span class="lvl">Lv ${m.level}</span></b>${typesHTML(E.Dex.species.get(set.species).types)}<small class="note">${m.frac <= 0 ? 'Fainted' : `${pct}% HP`}</small><small class="note">${m.held ? 'Holding ' + esc(heldName(m.held)) : 'No held item'}</small>${m.held ? `<button class="btn" id="takeitem-${kind}-${i}" data-takeitem="${kind}:${i}">Take item</button>` : ''}${btn}${rel}</div>`;
   };
   $('farmBody').innerHTML = `<p class="note">Mons on the Farm rest and do not gain levels. Only your team grows, so swap in the Mons you want to train.</p>
     <div class="section"><h2>Your team · ${A.team.length} of 6</h2><div class="boxgrid">${A.team.map((m, i) => row(m, i, 'team')).join('')}</div></div>
@@ -5126,6 +5282,7 @@ function openFarm() {
 // Releasing a legendary Mon lets it return to its site, so it can be caught again (for example to try for a Lustrous one).
 function releaseMon(list, i) {
   const m = list.splice(i, 1)[0]; if (!m) return;
+  returnHeld(m);   // its item goes back to your bag
   legendReturns(mset(m).species);
 }
 // A legendary Mon that leaves you (released or traded away) returns to its site, so it can be caught again
@@ -5138,6 +5295,13 @@ function legendReturns(sp) {
 }
 $('farmBody').addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t || t.disabled || !A) return;
+  if (t.dataset.takeitem != null) {
+    const [kind, ix] = t.dataset.takeitem.split(':'), m = (kind === 'team' ? A.team : A.box)[+ix];
+    if (m) takeItem(m);
+    saveA(); farmRel = null;
+    const sc = $('farm').querySelector('.scroll'), top = sc.scrollTop;
+    openFarm(); sc.scrollTop = top; return;
+  }
   if (t.dataset.rel != null) {
     const [kind, ix] = t.dataset.rel.split(':'), list = kind === 'team' ? A.team : A.box, i = +ix, key = kind + i;
     if (kind === 'team' && A.team.length <= 1) return;
@@ -5160,6 +5324,7 @@ $('infoBody').addEventListener('click', e => {
   if (!A || !A.regional || infoReturn === 'battle') return;
   const t = e.target.closest('button'); if (!t) return;
   if (t.dataset.tofront != null) { const i = +t.dataset.tofront; A.team.unshift(A.team.splice(i, 1)[0]); }
+  else if (t.dataset.takeitem != null) { const m = A.team[+t.dataset.takeitem.split(':')[1]]; if (!m) return; takeItem(m); }
   else return;
   saveA();
   const top = $('info').querySelector('.scroll').scrollTop;
@@ -5219,7 +5384,7 @@ setInterval(() => {
 function loadSlot(n) {
   curSlot = n; ls.set('lastSlot', n);
   loadHallState(); loadJ(); loadA();
-  if (E) { migrateRegionalLines(); migrateMoveRev(); }
+  if (E) { migrateRegionalLines(); migrateMoveRev(); syncHeld(); }
   hallTeamSel = store.get('hallTeam', null);
   restartArmed = false;
 }
@@ -5280,7 +5445,7 @@ function advHallSets() {
   const top = A.team.slice(0, 6);
   top.forEach(ensureMoves);
   const sets = E.playerSets(top), seen = {};
-  sets.forEach((st, k) => { if (top[k] && top[k].lustrous) st.lustrous = true; });
+  sets.forEach((st, k) => { if (top[k] && top[k].lustrous) st.lustrous = true; if (top[k] && top[k].held) st.held = top[k].held; });
   for (const st of sets) { let nm = st.species; seen[nm] = (seen[nm] || 0) + 1; if (seen[nm] > 1) nm += ' ' + seen[nm]; st.name = nm; }
   return sets;
 }
@@ -6058,6 +6223,7 @@ function tradeMaybeDo() {
   got.met = {where: `Trade with ${T.friend}`, t: Date.now()};
   const gave = mset(cur).species, took = mset(got).species;
   legendReturns(gave);
+  returnHeld(cur); got.held = 0;   // items never travel with a traded Mon
   list[T.mine.i] = got;
   syncDexFromTeam(); saveA();
   T.mine = null; T.theirs = null; tradeReset();
@@ -6252,7 +6418,7 @@ function boot() {
   E = window.Engine;
   if (!E) { $('whoisStatus').textContent = 'The battle engine did not load. Reload the page to try again.'; return; }
   convertLegacyTeams();
-  migrateRegionalLines(); migrateMoveRev();
+  migrateRegionalLines(); migrateMoveRev(); syncHeld();
   engineReady = true;
   $('whoisFill').style.width = '100%';
   $('whoisStatus').textContent = 'Ready';

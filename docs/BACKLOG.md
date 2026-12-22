@@ -3,6 +3,14 @@
 Keep this current. When you finish something, move it from **Open** to **Feature log** with one line. Anything dated after the imported log below was added by agents working directly in the repo.
 
 ## Open
+### Bagdex and held items (Tyler)
+- Stage 1 (held items in battle, Bagdex, give and take, saves) and Stage 2 (where items come from, see `docs/GAME_DESIGN.md`) are built on branch `tyler/bagdex-held-items`. The Bagdex is now open to every player.
+- Stage 2 was tested in a phone-size browser: starting pendants, fruit after a wild win and none after fleeing, Lillian's lines and item, a side quest trainer, a Laurel Pass trainer, reloading, and older saves catching up.
+- Stage 3 (a held item shop at Victory Summit) was dropped: 3 starting pendants + 39 trainers give all 42 one-of-a-kind items. Still open: do enemy trainers hold items?
+- Locked items to unlock later: 10 Strange Coin (needs the Abyssal and Ascendant types), 24 Omega Seed (needs Omega evolution), 43, 53, 60.
+- Art: #51 Forced Recall got a new family-supplied picture on December 21, 2026. Every unlocked item has art now.
+- Bagdex screens tested in a browser at phone size with a stand-in for the battle simulator (installs were blocked): give, swap, take, Farm, release, save, view-only mode. Fixed: the "give to which Mon?" list opened off-screen when scrolled down, and the lead screen showed the original item names.
+- Tested with the real simulator (December 21, 2026): `node game/bagdex_battle_test.mjs` fights with all 55 unlocked items; in a phone-size browser, a fruit used up after winning, fleeing, catching and blacking out, item names in the battle log, the Bagdex in battle, choice locks, Emergency Beacon, evolving while holding an item, and a two-phone trade there and back. Fixed: wrong, doubled or missing item messages in the battle log, and an eaten fruit coming back if the Mon was handed another item later in the same battle. Doubles, triples and the Battle Hall with the Adventure team were tested too. Not tested yet: a real phone.
 ### Tucker and Tanner
 - Heavyweights quotes: complete, they are in the Tanner and Tucker gym leader and side quest intros.
 - Tanner: needs more brainstorming. Current idea: a rage meter that fills when his Mons are hit by super effective moves and confuses all his Mons if it gets too high. His starter story with Eggyhen is built (see the feature log). Only for a player named exactly Tanner.
@@ -32,6 +40,8 @@ Tyler notes:
 - Tuck/Tan: the gym and side quest intros, Tanner's starter story and Tucker's starter death are built. The Heavyweights quotes are complete. Still open: the rage meter, silly evolutions and uncatchable wild Mons like Tuffy.
 
 ### Ideas mentioned recently
+- Decided (Tyler, 2026-12-21): Android signing key: nothing urgent. Before any wider release, create a new key, keep it out of the repo, store its passwords in GitHub secrets and have the build workflow read them. Players with the old APK would have to uninstall and reinstall.
+- Decided (Tyler, 2026-12-21): no work on Mystery Egg, the Feedback button, data collection or Tanner's rage meter until further notice.
 - Optional: a real VGC-style doubles mode (bring 4 of 6, level 50, species/item clauses) if asked.
 - Optional: let Misty/Electric terrain in side quest areas not block status moves.
 - Player feedback: a Feedback button and a Google Form (spec was written but is not built).
@@ -41,6 +51,7 @@ Tyler notes:
 
 ## Feature log
 ### Since the earlier handoff (newest first)
+- Held items and the Bagdex, Stages 1 and 2 (see `docs/ARCHITECTURE.md`, "Held items and the Bagdex"). In review.
 - Rainrush Valley added as side quest 16 (Rain, Ace Catcher Finn, Water/Electric Mons, Route 16 pool); Dragon's Den moved to 17 (after Skyquiver, Route 17 pool, Rayne level 62, 80 after the Summit). Saves migrate.
 - Battle Hall no longer blocks teams for legality reasons; only "no Mon" or "a Mon with no moves" blocks.
 - Okla's aide now gives the revived Cryodon whenever the map opens past the Route 6 stage (not only when Route 6 is tapped).
