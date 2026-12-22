@@ -2434,6 +2434,8 @@ const TRAIL_TEAMS = [
   ['noterish', 'banchief', 'chetswatch', 'maraudur'],            // Ryo: Damerish, Banchief, Chetswatch, Maraudoom
   ['wild3', 'wild2', 'yucrane', 'nidomonk', 'pinedale'],           // Hana: Zapybara, Sycamage, Yucrane, Nidomonk, Coltmare
 ];
+// one-off move swaps for a trainer's own Mon, even moves its kind cannot learn: {trainer: {family: {old move: new move}}}
+const TRAIL_MOVES = {'Black Belt Ryo': {chetswatch: {'Coaching': 'Ice Punch'}}};
 // what each Laurel Pass trainer says before the fight and after losing it
 const TRAIL_LINES = [
   {intro: "Neofield's best trainers travel through here to face the Elite 4. You'll be a good warm up!", win: "There are powerful Mons throughout the pass. Build your best team for the Elite 4, you're gunna need it."},
@@ -4207,7 +4209,10 @@ function trailWild() {
 }
 async function trailFight(i) {
   const lv = trailLv(i), name = TRAIL_TRAINERS[i];
-  const sets = TRAIL_TEAMS[i].map(k => E.regionalWild(17, lv, k));
+  const sets = TRAIL_TEAMS[i].map(k => {
+    const set = E.regionalWild(17, lv, k), swap = (TRAIL_MOVES[name] || {})[k];
+    return swap ? {...set, moves: set.moves.map(m => swap[m] || m)} : set;
+  });
   await talk({name, key: TRAINER_ART[name] || null, color: '#e8c76a', icon: 'crown'}, [TRAIL_LINES[i].intro]);
   advFight({type: 'trailTrainer', idx: i, lv, sets, foe: {name, key: TRAINER_ART[name] || null, color: '#e8c76a', icon: 'crown', title: name, subtitle: `${TRAIL} · level ${lv}`}});
 }
