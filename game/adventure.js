@@ -38,7 +38,10 @@ export function stageAt(chain, level) {
 function learnsetOf(sp) {
   for (const id of [sp.id, toID(sp.changesFrom), toID(sp.baseSpecies)]) {
     const ls = id && dex.data.Learnsets[id];
-    if (ls && ls.learnset) return ls.learnset;
+    if (!ls || !ls.learnset) continue;
+    // a changed form (Rotom-Heat...) only lists its own extra move; the rest comes from the form it changes from
+    const from = sp.changesFrom && id === sp.id && dex.data.Learnsets[toID(sp.changesFrom)];
+    return from && from.learnset ? {...from.learnset, ...ls.learnset} : ls.learnset;
   }
   return {};
 }
