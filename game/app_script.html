@@ -4379,8 +4379,9 @@ function renderBagdex() {
   const pick = $('bdPick');
   if (bdGive != null && !bdBattle) {
     const h = E.heldInfo(bdGive);
+    const tierText = n => { const g = E.heldInfo(n).group; return g === 'gray' ? '#fff' : E.GROUPS[g].color; };   // the item's color; gray items are white so they do not look like "no held item"
     const rows = [['Team', A.team], ['Farm', A.box || []]].map(([where, list]) => list.map((m, i) =>
-      `<button class="btn" data-giveto="${where}:${i}" type="button"><b>${monLabel(m)}</b> (${where})<small>${m.held ? esc(heldName(m.held)) : '[no held item]'}</small></button>`).join('')).join('');
+      `<button class="btn" data-giveto="${where}:${i}" type="button"><b>${monLabel(m)}</b> (${where})<small${m.held ? ` style="color:${tierText(m.held)}"` : ''}>${m.held ? esc(heldName(m.held)) : '[no held item]'}</small></button>`).join('')).join('');
     pick.innerHTML = `<b>Give ${esc(h.name)} to which Mon?</b>${rows}<button class="btn" data-givecancel="1" type="button">Cancel</button>`;
     pick.hidden = false;
   } else pick.hidden = true;
