@@ -2424,6 +2424,14 @@ const LEG0 = AREAS.length - 6;   // index of the first legendary quest (the ordi
 // The secret quest at Prof. Okla's Lab (after the Champion): two wild Mons, then Missingno (#051). It is not part of the Laurel Pass.
 AREAS.push({name: 'Glitch Shore', kind: 'Shore', types: ['Normal'], trainer: 'Missingno', color: '#8f84d8', icon: 'eye', legend: 'missingno', lv: 99});
 const MISS = AREAS.length - 1;
+// The one fruit found in each named area: {area name: Bagdex number}. Routes, Laurel Pass itself and Prof. Okla's Lab give any fruit.
+const AREA_FRUIT = {
+  'Whisperleaf Forest': 11, 'Echo Cave': 12, 'Galecrest Mountain': 14, 'Mirror Lake': 18, 'Sunscar Desert': 16, 'Emberpeak Volcano': 19,
+  'Fogmire Swamp': 15, 'Frostfang Tundra': 21, 'Old Stone Ruins': 18, 'Saltwind Beach': 22, 'Thunder Plains': 20, 'Duskwood Grove': 23,
+  'Skyreach Cliffs': 17, 'Old Iron Works': 20, 'Fairy Meadow': 12, 'Rainrush Valley': 23, "Dragon's Den": 19,
+  'Whiteout Summit': 21, 'Stormcall Ridge': 14, 'Embersong Glade': 16, 'Rose Rock Canyon': 13, 'Tarwing Crater': 15, 'Whisperwind Perch': 11,
+  'Glitch Shore': 11,   // secret: never named in the Bagdex (see whereFound)
+};
 const TRAIL = 'Laurel Pass';
 const TRAIL_TRAINERS = ['Ace Trainer Mira', 'Veteran Boone', 'Cooltrainer Juno', 'Black Belt Ryo', 'Expert Hana'];
 // each Laurel Pass trainer has a fixed team (family keys)
@@ -4350,9 +4358,22 @@ function winHeld(who, quiet) {
   if (!quiet) heldFound.push(n);
   return n;
 }
+// the fruit for the battle that just ended: the area's own fruit, or a random one on routes
+function fruitHere() {
+  const f = ctx && ctx.fight, ar = f && f.quest != null && AREAS[f.quest];
+  return (ar && AREA_FRUIT[ar.name]) || E.randomFruit();
+}
+// "Where to find it" in the Bagdex
+function whereFound(h) {
+  if (h.stack) {
+    const at = AREAS.filter(a => AREA_FRUIT[a.name] === h.n && a.name !== 'Glitch Shore').map(a => a.name);
+    return ['All routes', ...at].join(', ').replace(/, ([^,]*)$/, ' and $1');
+  }
+  return E.START_ITEMS.includes(h.n) ? 'Gift from Prof. Okla' : 'Battle Reward';
+}
 function findFruit() {
   if (!A.regional || Math.random() >= E.FRUIT_CHANCE) return;
-  const n = E.randomFruit();
+  const n = fruitHere();
   A.items[n] = freeCount(n) + 1; heldFound.push(n);
 }
 // Runs when a save is started or loaded: hands over the pendants and an item for everyone already beaten who has not given one yet.
@@ -4408,7 +4429,7 @@ function renderBagdex() {
       state = 'Free to give';
       if (!bdBattle) btn = `<button class="btn primary" data-give="${h.n}" type="button">Give</button>`;
     } else state = 'Not obtained yet';
-    return `<div class="bdrow" id="bd-${h.n}" style="--c:${E.GROUPS[g].color}"><div class="bdart">${art}</div><div class="bdtxt"><b>${esc(h.name)} ${num(h.n)}</b><small>${esc(h.desc)}</small>${state && (h.stack || !btn) ? `<span class="bdstate">${state}</span>` : ''}${btn ? `<div class="bdbtn">${btn}</div>` : ''}</div></div>`;
+    return `<div class="bdrow" id="bd-${h.n}" style="--c:${E.GROUPS[g].color}"><div class="bdart">${art}</div><div class="bdtxt"><b>${esc(h.name)} ${num(h.n)}</b><small>${esc(h.desc)}</small><small class="bdwhere">${esc(whereFound(h))}</small>${state && (h.stack || !btn) ? `<span class="bdstate">${state}</span>` : ''}${btn ? `<div class="bdbtn">${btn}</div>` : ''}</div></div>`;
   }).join('');
   $('bdList').innerHTML = Object.keys(E.GROUPS).map(g => `<div class="bdgroup"><h2><i style="--c:${E.GROUPS[g].color}"></i>${esc(E.GROUPS[g].label)}</h2><div class="bdlist">${group(g)}</div></div>`).join('');
 }
@@ -5025,7 +5046,7 @@ function addCaught(c) {
   m.frac = Math.max(0.01, c.frac);
   // Some wild Mons hold a fruit. It is only added now, after the battle, so it can never be eaten, seen or knocked off in the fight.
   // The catch message does not mention it on purpose: it is a surprise for the Team or Farm screen.
-  if (A.regional && Math.random() < E.WILD_HELD_CHANCE) m.held = E.randomFruit();
+  if (A.regional && Math.random() < E.WILD_HELD_CHANCE) m.held = fruitHere();
   const name = mset(m).species;
   if (A.team.length < 6) { A.team.push(m); syncDexFromTeam(); return `${name} joined your team!`; }
   A.box.push(m); syncDexFromTeam();
