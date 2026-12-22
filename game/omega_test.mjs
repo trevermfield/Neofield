@@ -1,6 +1,7 @@
 // Checks Omega evolution in the real simulator: node game/omega_test.mjs (needs `npm ci`).
 import {createBattle, applyItem, aiChoose, Dex, estimate} from './core.js';
 import {fruitWasEaten} from './items.js';
+import fs from 'node:fs';
 import {OMEGA, canOmega, omegaMoves, omegaPreview, undoOmega} from './omega.js';
 let bad = 0;
 const ok = (c, m) => { if (!c) { console.log('FAIL', m); bad++; } };
@@ -16,7 +17,7 @@ for (const [id, o] of Object.entries(OMEGA)) {
   const n = Dex.species.get(id), w = Dex.species.get(o.name), sum = s => Object.values(s.baseStats).reduce((a, b) => a + b, 0);
   ok(w.exists && w.baseSpecies === n.name, `${o.name} exists`); ok(w.baseStats.hp === n.baseStats.hp, `${o.name}: HP must not change`);
   ok(sum(w) - sum(n) === 100, `${o.name}: +${sum(w) - sum(n)} stats, should be +100`);
-  ok(Dex.abilities.get(o.ability).exists, `${o.name}: ability`); ok(o.moves.length === 4, `${o.name}: four moves`);
+  ok(Dex.abilities.get(o.ability).exists, `${o.name}: ability`); for (const f of ['', 'lustrous/']) ok(fs.existsSync(new URL(`../www/mons/${f}${o.id}.png`, import.meta.url)), `${o.name}: ${f || 'normal'} picture`); ok(o.moves.length === 4, `${o.name}: four moves`);
   for (const m of o.moves) ok(Dex.moves.get(m).exists, `${o.name}: ${m}`);
   ok(Dex.moves.get(o.moves[3]).pp === 1, `${o.name}: the signature move has 1 PP`);
 }

@@ -2706,7 +2706,7 @@ function readAdvHP() {
     if (i >= 0) {
       A.team[i].frac = p.fainted ? 0 : p.hp / p.maxhp;
       if (A.team[i].held && E.fruitWasEaten(p, A.team[i].held)) A.team[i].held = 0;   // fruits and seeds are used up; every other item is still held after the fight
-      if (p.omegaSpent) (A.dex.omega = A.dex.omega || {})[toId(p.set.species)] = 1;   // its Omega form is now in the MonDex
+      if (p.omegaSpent) { const id = toId(p.set.species); (A.dex.omega = A.dex.omega || {})[id] = 1; if (A.team[i].lustrous) (A.dex.omegaLus = A.dex.omegaLus || {})[id] = 1; }   // its Omega form is now in the MonDex
     }
   }
 }
@@ -4545,13 +4545,18 @@ const REG_START_LV = 6;
 const natArt = (num, id) => num > 0 && num <= 1025 ? `<img class="monart monpic" src="${id && E && E.FORM_ART && E.FORM_ART.has(id) ? `dex/f/${id}.webp` : `dex/${String(num).padStart(4, '0')}.webp`}" alt="" aria-hidden="true" draggable="false" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'numtile',textContent:'#${num}'}))">` : '';
 // is this side's active Mon a Lustrous one? (wild foes and your own team only)
 function lusSide(side, name) {
+  if (E.omegaForm(name)) {   // an Omega looks like the Mon that spent the seed: Lustrous if that one is
+    if (side !== ME || !A || !ctx || ctx.kind !== 'adventure' || !battle) return false;
+    const p = battle.p1.pokemon.find(x => x.omegaSpent), i = p ? ctx.names.indexOf(p.name) : -1;
+    return i >= 0 && !!A.team[i].lustrous;
+  }
   if (!A || !ctx || ctx.kind !== 'adventure' || !E.isRegional(name)) return false;
   if (side === ME) return A.team.some(m => m.lustrous && mset(m).species === name);
   return !!(ctx.fight && ctx.fight.catchable && ctx.fight.sets && ctx.fight.sets.some(x => x.lustrous && x.species === name));
 }
 // 'Mega Venusaur', 'Omega Venuzoid', or the plain name
 const formName = sp => { const o = E.omegaForm(sp.name); return o ? o.label : sp.isMega ? 'Mega ' + sp.baseSpecies : sp.name; };
-const artOf = (name, lus) => (E && E.omegaForm(name)) ? `<img class="monart monpic" src="mons/${E.omegaForm(name).id}.png" alt="" aria-hidden="true" draggable="false">` : (E && E.isRegional(name)) ? E.monArt(toId(name), '', lus) : (E ? (sp => natArt(sp.num, sp.id))(E.Dex.species.get(name)) : '');
+const artOf = (name, lus) => (E && E.omegaForm(name)) ? `<img class="monart monpic" src="mons/${lus ? 'lustrous/' : ''}${E.omegaForm(name).id}.png" alt="" aria-hidden="true" draggable="false">` : (E && E.isRegional(name)) ? E.monArt(toId(name), '', lus) : (E ? (sp => natArt(sp.num, sp.id))(E.Dex.species.get(name)) : '');
 const BALL_SVG = `<svg class="ballicon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="#fff" stroke="#1b1f2a" stroke-width="1.6"/><path d="M1.5 10a8.5 8.5 0 0 1 17 0Z" fill="#e25b4f" stroke="#1b1f2a" stroke-width="1.6"/><circle cx="10" cy="10" r="2.6" fill="#fff" stroke="#1b1f2a" stroke-width="1.6"/></svg>`;
 
 // --- the professor (an original character) ---
@@ -5215,10 +5220,11 @@ function dexLooks(reg, now) {
   const looks = [['0', 'Normal']];
   if (A.dex.lus && A.dex.lus[reg.id] && E.LUSTROUS_PICS.has(reg.id)) looks.push(['1', 'Lustrous']);
   if (A.dex.omega && A.dex.omega[reg.id] && E.hasOmega(reg.id)) looks.push(['omega', 'Omega']);
+  if (A.dex.omegaLus && A.dex.omegaLus[reg.id] && E.hasOmega(reg.id)) looks.push(['omegalus', 'Lustrous Omega']);
   return looks.length < 2 ? '' : `<div class="dexlus">${looks.map(([k, l]) => `<button class="btn ${k === now ? 'primary' : 'ghost'}" data-dexlus="${k}" data-dexname="${esc(reg.name)}">${l}</button>`).join('')}</div>`;
 }
 // The Omega page of an entry: only what is different from the normal form
-function showDexOmega(name) {
+function showDexOmega(name, lus) {
   const om = E.hasOmega(name), sp = E.Dex.species.get(om.name), base = E.Dex.species.get(name), reg = E.regionalInfo(name), ab = E.Dex.abilities.get(om.ability);
   const stats = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'], lbl = {hp: 'HP', atk: 'Atk', def: 'Def', spa: 'SpA', spd: 'SpD', spe: 'Spe'};
   const v = k => sp.baseStats[k], up = k => v(k) - base.baseStats[k];
@@ -5226,9 +5232,9 @@ function showDexOmega(name) {
   const moves = om.moves.map(n => { const m = E.Dex.moves.get(n);
     return `<div class="mv" style="--t:${TYPE_COLORS[m.type]}"><div class="top"><b${E.isSignature(m.id) ? ' class="sig"' : ''}>${esc(m.name)}</b>${typesHTML([m.type])}</div><div class="nums">${m.category === 'Status' ? 'Status' : `${m.category} · ${m.basePower} power`} · ${m.accuracy === true ? 'Never misses' : m.accuracy + '% acc'} · ${m.pp} PP</div><p>${esc(m.shortDesc || m.desc)}</p></div>`; }).join('');
   $('dexEntryView').innerHTML = `<div class="dexentry">
-    ${dexLooks(reg, 'omega')}
-    <div class="dexhero" style="--c:${reg.color}"><div class="pic" id="dexPic">${artOf(om.name)}</div><div>
-      <div class="num">Neofield #${pad3(reg.num)} · Omega form</div><h2>${esc(om.label)}</h2>${typesHTML(sp.types)}</div></div>
+    ${dexLooks(reg, lus ? 'omegalus' : 'omega')}
+    <div class="dexhero" style="--c:${reg.color}"><div class="pic" id="dexPic">${artOf(om.name, lus)}</div><div>
+      <div class="num">Neofield #${pad3(reg.num)} · ${lus ? '<span class="lusdot">◆</span> Lustrous ' : ''}Omega form</div><h2>${esc(om.label)}</h2>${typesHTML(sp.types)}</div></div>
     <div class="kv"><div class="lbl">How to get it</div><p>Give a ${esc(name)} an Omega Seed, then tick Omega Evolve in battle. The seed is used up, and it lasts until the battle ends.</p></div>
     <div class="kv"><div class="lbl">Ability</div><p><b>${esc(ab.name)}:</b> ${esc(om.abilityText)}</p></div>
     <div class="kv"><div class="lbl">Base stats · total ${stats.reduce((a, k) => a + v(k), 0)}</div><div class="statgrid ups">${statHTML}</div></div>
@@ -5273,7 +5279,7 @@ function showDexEntry(name, lus) {
   setAccent(color);
   $('dexScroll').scrollTop = 0;
 }
-$('dexEntryView').addEventListener('click', e => { const l = e.target.closest('[data-dexlus]'); if (l) { if (l.dataset.dexlus === 'omega') showDexOmega(l.dataset.dexname); else showDexEntry(l.dataset.dexname, l.dataset.dexlus === '1'); return; } const b = e.target.closest('[data-dexgo]'); if (b && !b.disabled && b.dataset.dexgo) showDexEntry(b.dataset.dexgo); });
+$('dexEntryView').addEventListener('click', e => { const l = e.target.closest('[data-dexlus]'); if (l) { if (l.dataset.dexlus.startsWith('omega')) showDexOmega(l.dataset.dexname, l.dataset.dexlus === 'omegalus'); else showDexEntry(l.dataset.dexname, l.dataset.dexlus === '1'); return; } const b = e.target.closest('[data-dexgo]'); if (b && !b.disabled && b.dataset.dexgo) showDexEntry(b.dataset.dexgo); });
 $('openDexMain').addEventListener('click', () => { if (E) openDex('main', 'setup'); });
 $('mapDex').addEventListener('click', () => { if (A) openDex('adventure', 'map'); });
 

@@ -492,8 +492,8 @@ img.monart { object-fit: contain; user-select: none; -webkit-user-drag: none; }
 .dexnav { display: flex; gap: 10px; }
 .dexnav .btn { flex: 1; }
 .dexnav .btn:disabled { opacity: .35; }
-.dexlus { display: flex; gap: 10px; margin: 8px 0; }
-.dexlus .btn { flex: 1; }
+.dexlus { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
+.dexlus .btn { flex: 1 1 40%; }
 .statgrid.ups { grid-template-columns: 34px 34px 34px 1fr; }
 .statgrid .up { color: var(--hp-good); font-size: 12px; font-weight: 700; }
 .dexhero { --c: var(--accent); display: grid; grid-template-columns: 140px 1fr; gap: 14px; align-items: center; border: 1px solid var(--line); border-radius: 14px; padding: 12px; background: linear-gradient(140deg, color-mix(in srgb, var(--c) 24%, var(--panel)), var(--panel) 70%); }
