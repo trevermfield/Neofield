@@ -41,7 +41,7 @@ export const SUMMIT_PICKS = {
   Galvantula: [56, 59, 30, 3], Armaldo: [27, 44, 5, 58], Scizor: [58, 19, 55, 6], Yanmega: [55, 59, 30, 6], Volcarona: [44, 2, 55, 11, 37], Heracross: [58, 57, 55, 7, 54],
   Hitmonchan: [7, 58, 27, 11], Machamp: [58, 46, 7, 26], Poliwrath: [44, 11, 1, 27, 7], Scrafty: [27, 44, 7, 11], Blaziken: [55, 2, 56, 7], Lucario: [46, 55, 56, 7, 59],
   Claydol: [44, 27, 51, 11], Starmie: [55, 59, 48, 1], Espeon: [28, 59, 55, 4, 44], 'Rapidash-Galar': [26, 2, 55, 4], Delphox: [59, 48, 2, 55], Alakazam: [55, 56, 4, 59],
-  Infernape: [48, 55, 56, 7, 2], 'Rotom-Heat': [2, 59, 44, 11], Houndoom: [55, 56, 1, 59], Ceruledge: [44, 2, 4, 55], Turtonator: [56, 46, 2], Charizard: [34, 55, 2, 59],
+  Infernape: [48, 55, 56, 7, 2], 'Rotom-Heat': [44, 11, 2, 59], Houndoom: [55, 56, 1, 59], Ceruledge: [44, 2, 4, 55], Turtonator: [56, 46, 2], Charizard: [34, 55, 2, 59],
   Duraludon: [44, 59, 9, 46], Dragonair: [23, 44, 11], Kingdra: [59, 55, 9, 1, 48], Tyrantrum: [58, 46, 9, 5], Garchomp: [55, 27, 21, 6, 56, 9], Salamence: [21, 55, 9, 8],
   Blissey: [44, 27, 11, 47], Togekiss: [32, 44, 5, 2, 11], Azumarill: [58, 11, 2, 1], Sylveon: [30, 44, 2, 59], Mimikyu: [55, 56, 2, 4], Gardevoir: [55, 30, 2, 4],
   Ninjask: [56, 55, 5, 6], Corviknight: [44, 27, 5, 11], Decidueye: [26, 55, 3, 46], Dodrio: [58, 57, 5, 55], Dragonite: [47, 46, 55, 21, 9], Pidgeot: [25, 5, 59, 11],
