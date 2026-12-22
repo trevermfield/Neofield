@@ -4,9 +4,9 @@ Keep this current. When you finish something, move it from **Open** to **Feature
 
 ## Open
 ### Bagdex and held items (Tyler)
-- Stage 1 is built on branch `tyler/bagdex-held-items` (held items in battle, Bagdex screen, give and take, saves). The Bagdex button is hidden outside Developer mode until Stage 2.
-- Stage 2: where each item is found in the playthrough (rewards, side quests, wild drops, Laurel Pass). Tyler will decide soon.
-- Stage 3: Victory Summit shop items and prices. Do enemy trainers hold items? Tyler will decide soon.
+- Stage 1 (held items in battle, Bagdex, give and take, saves) and Stage 2 (where items come from, see `docs/GAME_DESIGN.md`) are built on branch `tyler/bagdex-held-items`. The Bagdex is now open to every player.
+- Stage 2 was tested in a phone-size browser: starting pendants, fruit after a wild win and none after fleeing, Lillian's lines and item, a side quest trainer, a Laurel Pass trainer, reloading, and older saves catching up.
+- Stage 3 (a held item shop at Victory Summit) was dropped: 3 starting pendants + 39 trainers give all 42 one-of-a-kind items. Still open: do enemy trainers hold items?
 - Locked items to unlock later: 10 Strange Coin (needs the Abyssal and Ascendant types), 24 Omega Seed (needs Omega evolution), 43, 53, 60.
 - Art: #51 Forced Recall is withheld (the supplied picture looks like a third-party card). The art file for #26 is named "Predetor Lens" in Drive; the game uses "Predator Lens" from the sheet.
 - Bagdex screens tested in a browser at phone size with a stand-in for the battle simulator (installs were blocked): give, swap, take, Farm, release, save, view-only mode. Fixed: the "give to which Mon?" list opened off-screen when scrolled down, and the lead screen showed the original item names.
@@ -51,7 +51,7 @@ Tyler notes:
 
 ## Feature log
 ### Since the earlier handoff (newest first)
-- Held items and the Bagdex, Stage 1 (see `docs/ARCHITECTURE.md`, "Held items and the Bagdex"). In review, hidden behind Developer mode.
+- Held items and the Bagdex, Stages 1 and 2 (see `docs/ARCHITECTURE.md`, "Held items and the Bagdex"). In review.
 - Rainrush Valley added as side quest 16 (Rain, Ace Catcher Finn, Water/Electric Mons, Route 16 pool); Dragon's Den moved to 17 (after Skyquiver, Route 17 pool, Rayne level 62, 80 after the Summit). Saves migrate.
 - Battle Hall no longer blocks teams for legality reasons; only "no Mon" or "a Mon with no moves" blocks.
 - Okla's aide now gives the revived Cryodon whenever the map opens past the Route 6 stage (not only when Route 6 is tapped).

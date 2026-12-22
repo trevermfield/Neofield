@@ -2553,6 +2553,7 @@ function openAdvMap({fromBattle, msg, force} = {}) {
     if (A.regional && A.loc != null) placeMarkerOnRoute(A.loc);
     if (labAt) labMarker();
     if (msg) toast(msg, 4600);
+    if (!fromBattle && A.heldNote && !talkQueue) { heldIntro(); return; }
     // The aide's Cryodon must never be missed: if you are past the Route 6 stage and it has not come yet, it comes now (not only when Route 6 is tapped)
     if (!fromBattle && A.regional && !A.cryoGift && (A.done || A.pos >= 5)) { oklaAide(); return; }
     if (!fromBattle && !msg) oklaNote();
@@ -3063,7 +3064,8 @@ function summaryHTML(lines) {
 }
 function advResult(icon, color, title, text, lines, buttons) {
   battleOff();
-  $('result').innerHTML = `${emblem(icon, color)}<h3>${esc(title)}</h3><p>${text}</p>${lines && lines.length ? summaryHTML(lines) : ''}<div class="row" style="justify-content:center">${buttons}</div>`;
+  const items = heldFound.splice(0).map(heldCard).join('');
+  $('result').innerHTML = `${emblem(icon, color)}<h3>${esc(title)}</h3><p>${text}</p>${items}${lines && lines.length ? summaryHTML(lines) : ''}<div class="row" style="justify-content:center">${buttons}</div>`;
   $('overlay').hidden = false;
 }
 
@@ -3086,6 +3088,7 @@ async function advBattleOver(won) {
       null, `<button class="btn primary" id="aToMap">Back to map</button>`);
     return;
   }
+  if (WILD_FIGHTS.includes(fight.type)) findFruit();
   const xpEvents = awardFightXP(fight);
   if (fight.type === 'train') {
     const lines = await showGrowth(xpEvents);
@@ -3156,7 +3159,7 @@ async function advBattleOver(won) {
   }
   if (fight.type === 'trailTrainer') {
     const prize = trainerPrize(fight.lv);
-    A.money += prize; A.trail.t[fight.idx] = true;
+    A.money += prize; A.trail.t[fight.idx] = true; winHeld(TRAIL_TRAINERS[fight.idx]);
     const through = TRAIL_TRAINERS.every((_, i) => A.trail.t[i]) && A.travelled < advDest();
     if (through) A.travelled = advDest();
     saveA();
@@ -3201,7 +3204,7 @@ async function advBattleOver(won) {
     return;
   }
   if (fight.type === 'questTrainer') {
-    const q = A.quests[fight.quest]; q.step = 4; q.done = true;
+    const q = A.quests[fight.quest]; q.step = 4; q.done = true; winHeld(AREAS[fight.quest].trainer);
     const prize = trainerPrize(q.refresh ? q.refresh.lv : q.level);
     A.money += prize;
     const got = addItems(A.bag, {hyperpotion: 2, fullrestore: 1, revive: 1});
@@ -3216,14 +3219,14 @@ async function advBattleOver(won) {
   if (fight.type === 'e4') { battleOff(); bgmStart('hall', {fade: 3, vol: .45});   // the hall music comes back while the trainers talk
     await e4Talk({...E4_FIGHTS[fight.stage.key], key: fight.stage.key}, 'win'); }
   else if (fight.type === 'champion') await championDefeat(isTT() ? 'How you doing little Tony? ...bad' : fight.mirror ? (summitAnna() ? 'Well played. Some things cannot be owned.' : MIRROR_LINES.defeat) : undefined, isTT());
-  else await talk(fight.speaker, LINES[fight.stage.key].win);
+  else await talk(fight.speaker, fight.stage.key === 'lillian' && fight.type === 'gym' ? [LINES.lillian.win[0], ...LILLIAN_HELD, ...LINES.lillian.win.slice(1)] : LINES[fight.stage.key].win);
   if (fight.type === 'champion') { gloomOff(); await finale(); }
   endBattleQuietly(); ctx = null;
   if (fight.type === 'gym') {
     const L = LEADERS[fight.stage.key];
     badgesFor(A.difficulty)[fight.stage.key] = true; store.set('badgeBook', badgeBook);
     const prize = gymPrize(fight.level);
-    A.money += prize; A.pos++; A.townAt = null;
+    A.money += prize; A.pos++; A.townAt = null; winHeld(fight.stage.key);
     const lines = await showGrowth(xpEvents);
     advHealAll();
     const got = addItems(A.bag, {hyperpotion: 2, fullrestore: 1, revive: 1});
@@ -4301,7 +4304,7 @@ $('jbagTeam').addEventListener('click', e => {
 // ---------- Bagdex: held items ----------
 // Every Mon holds at most one item (m.held = Bagdex number). A.items has the free (not held) copies of each item.
 // Fruits and seeds stack and are used up in battle; every other item exists once. Held items are locked during a battle.
-const bagdexOn = () => devOn();   // stays behind Developer mode until players can find items (Stage 2)
+const bagdexOn = () => !!(A && A.regional);
 const heldName = n => { const h = E.heldInfo(n); return h ? h.name : ''; };
 const freeCount = n => (A.items && A.items[n]) || 0;
 function holdersOf(n) {
@@ -4317,6 +4320,49 @@ function giveItem(n, m) {   // gives a free copy of item n to Mon m; a Mon that 
   returnHeld(m);
   A.items[n] = freeCount(n) - 1; m.held = n;
   return true;
+}
+// Where items come from: three pendants at the start, one item from each gym leader, side quest trainer and Laurel Pass trainer
+// (first win only), and fruits after wild battles. A.itemsWon = {who gave it: item number}. The keys are names, never list positions.
+const LILLIAN_HELD = ['Have you tried those pendants yet? Give one to a Mon to hold, and it can really help in battle.',
+  "Here's another item for you. Keep an eye out for more, and look for Fruits in the wild!"];
+const heldFound = [];   // item numbers to show on the next result screen
+function heldCard(n) {
+  const h = E.heldInfo(n);
+  return `<div class="heldgot" style="--c:${E.GROUPS[h.group].color}"><div class="bdart">${h.art ? `<img src="${h.art}" alt="" draggable="false">` : '?'}</div><div><b>You ${h.stack ? (/^[AO]/.test(h.name) ? 'found an' : 'found a') : 'got'} ${esc(h.name)}!</b><small>${esc(h.desc)}</small></div></div>`;
+}
+const ownsHeld = n => freeCount(n) > 0 || holdersOf(n).length > 0;
+function winHeld(who, quiet) {
+  if (!A.regional || A.itemsWon[who]) return 0;
+  const n = E.nextHeldItem(new Set(E.HELD_NUMBERS.filter(ownsHeld)));
+  if (!n) return 0;
+  A.items[n] = 1; A.itemsWon[who] = n;
+  if (!quiet) heldFound.push(n);
+  return n;
+}
+function findFruit() {
+  if (!A.regional || Math.random() >= E.FRUIT_CHANCE) return;
+  const n = E.randomFruit();
+  A.items[n] = freeCount(n) + 1; heldFound.push(n);
+}
+// Runs when a save is started or loaded: hands over the pendants and an item for everyone already beaten who has not given one yet.
+function syncHeld(isNew) {
+  if (!A || !E || !A.regional) return;
+  const first = !A.itemsWon;   // a save from before items could be found
+  A.itemsWon = A.itemsWon || {}; A.items = A.items || {};
+  let got = 0;
+  if (!A.itemsWon.start) { for (const n of E.START_ITEMS) if (!ownsHeld(n)) A.items[n] = 1; A.itemsWon.start = 1; }
+  for (const k of A.order.slice(0, A.pos)) if (winHeld(k, true)) got++;
+  // after a Summit win every side quest opens again, and an older save cannot tell which ones were cleared before: count them all
+  for (let i = 0; i < LEG0; i++) { const q = A.quests[i]; if (q && (q.done || (first && q.refresh)) && winHeld(AREAS[i].trainer, true)) got++; }
+  TRAIL_TRAINERS.forEach((t, i) => { if (A.trail.t[i] && winHeld(t, true)) got++; });
+  if (first) A.heldNote = {isNew: !!isNew, got};
+  if (first || got) saveA();
+}
+// Prof. Okla tells you about held items once, on the map
+async function heldIntro() {
+  const {isNew, got} = A.heldNote; delete A.heldNote; saveA();
+  await talk(PROF, isNew ? ['Your Mons can hold items! I put the Sapphire, Ruby and Emerald Pendants in your bag.', 'Open Bag, then View Bagdex, to give one to a Mon.']
+    : ['Big news! Your Mons can hold items now.', `I put three pendants in your bag${got ? `, plus ${got} more item${got > 1 ? 's' : ''} for the gyms and trainers you already beat` : ''}. Open Bag, then View Bagdex, to give them to your Mons.`]);
 }
 const monLabel = m => `${esc(mset(m).species)} level ${m.level}`;
 let bdBattle = false, bdGive = null, bdMsg = '';
@@ -4636,6 +4682,7 @@ function startRegionalAdventure(name, famKey, lus) {
   };
   if (ngCarry) { A.ng = ngCarry.ng; A.trophies = ngCarry.trophies; A.hof = ngCarry.hof; A.hofStart = ngCarry.hof; ngCarry = null; }   // hofStart: wins from earlier runs do not open Prof. Okla's lab in this one
   if (summitOpen()) setupOpenSummit();
+  syncHeld(true);
   touchProfile({name});
   saveA();
   openAdvMap({msg: 'You are on Route 1. Beat one wild Mon to reach the next town.'});
@@ -5332,7 +5379,7 @@ setInterval(() => {
 function loadSlot(n) {
   curSlot = n; ls.set('lastSlot', n);
   loadHallState(); loadJ(); loadA();
-  if (E) { migrateRegionalLines(); migrateMoveRev(); }
+  if (E) { migrateRegionalLines(); migrateMoveRev(); syncHeld(); }
   hallTeamSel = store.get('hallTeam', null);
   restartArmed = false;
 }
@@ -6366,7 +6413,7 @@ function boot() {
   E = window.Engine;
   if (!E) { $('whoisStatus').textContent = 'The battle engine did not load. Reload the page to try again.'; return; }
   convertLegacyTeams();
-  migrateRegionalLines(); migrateMoveRev();
+  migrateRegionalLines(); migrateMoveRev(); syncHeld();
   engineReady = true;
   $('whoisFill').style.width = '100%';
   $('whoisStatus').textContent = 'Ready';

@@ -135,3 +135,21 @@ export function grayBoost(simName, type) {
   const h = HELD.find(x => x.types && !x.locked && toID(x.name) === toID(simName));
   return h && h.types.includes(type) ? 1.15 : 1;
 }
+
+// ---------- finding items ----------
+// Every playthrough starts with these three pendants.
+export const START_ITEMS = [1, 2, 3];
+// Chance to find a fruit after beating or catching a wild Mon.
+export const FRUIT_CHANCE = 0.4;
+// The one-of-a-kind items come in this order: all the gray ones, then blue, purple and gold.
+export const TIERS = ['gray', 'blue', 'purple', 'gold'];
+const pick = a => a[Math.floor(Math.random() * a.length)];
+// The next item a gym leader or trainer gives: a random one you do not own yet from the first color that is not finished (0 = you own them all).
+export function nextHeldItem(owned) {
+  for (const g of TIERS) {
+    const left = HELD.filter(h => h.group === g && !h.stack && !h.locked && !owned.has(h.n));
+    if (left.length) return pick(left).n;
+  }
+  return 0;
+}
+export const randomFruit = () => pick(HELD.filter(h => h.stack && !h.locked)).n;
