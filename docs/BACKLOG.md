@@ -6,7 +6,7 @@ Keep this current. When you finish something, move it from **Open** to **Feature
 ### Bagdex and held items (Tyler)
 - Stage 1 (held items in battle, Bagdex, give and take, saves) and Stage 2 (where items come from, see `docs/GAME_DESIGN.md`) are built on branch `tyler/bagdex-held-items`. The Bagdex is now open to every player.
 - Stage 2 was tested in a phone-size browser: starting pendants, fruit after a wild win and none after fleeing, Lillian's lines and item, a side quest trainer, a Laurel Pass trainer, reloading, and older saves catching up.
-- Stage 3 (a held item shop at Victory Summit) was dropped: 3 starting pendants + 39 trainers give all 42 one-of-a-kind items. Still open: do enemy trainers hold items?
+- Stage 3 (a held item shop at Victory Summit) was dropped: 3 starting pendants + 39 trainers give all 42 one-of-a-kind items. Enemy trainers hold items too (see `docs/GAME_DESIGN.md`).
 - Locked items to unlock later: 10 Strange Coin (needs the Abyssal and Ascendant types), 24 Omega Seed (needs Omega evolution), 43, 53, 60.
 - Art: #51 Forced Recall got a new family-supplied picture on December 21, 2026. Every unlocked item has art now.
 - Bagdex screens tested in a browser at phone size with a stand-in for the battle simulator (installs were blocked): give, swap, take, Farm, release, save, view-only mode. Fixed: the "give to which Mon?" list opened off-screen when scrolled down, and the lead screen showed the original item names.

@@ -1933,7 +1933,7 @@ function setupOpenSummit() {
 }
 // the Champion mirrors the player's own party: same Mons and moves, a few levels higher
 function mirrorSets() {
-  return A.team.map(m => { const lv = Math.min(100, Math.max(champLv(), m.level + 3)); return E.setAtLevel(m.final, lv, {tutored: m.tutored, noItem: true}); });
+  return A.team.map(m => { const lv = Math.min(100, Math.max(champLv(), m.level + 3)); return E.setAtLevel(m.final, lv, {tutored: m.tutored, noItem: true, item: E.simItem(m.held)}); });   // it holds what your Mons hold
 }
 const START_BAG = {hyperpotion: 10, fullrestore: 4, fullheal: 5, revive: 4, maxrevive: 1};
 const GYM_REWARD = {hyperpotion: 2, fullrestore: 1, revive: 1};
@@ -2796,11 +2796,12 @@ async function advChallenge() {
   const st = aStage();
   if (!st || st.kind === 'done') return;
   let sets, lv;
-  if (st.kind === 'gym') { lv = GYM_LV[A.pos]; sets = gymSets(st.key, A.pos, lv); }
+  if (st.kind === 'gym') { lv = GYM_LV[A.pos]; sets = E.trainerItems(st.key, gymSets(st.key, A.pos, lv)); }
   else if (st.kind === 'e4') {
     const g = {...E4_FIGHTS[st.key], key: st.key};
     lv = e4Lv(A.e4pos);
     const t = e4Team(g, lv);
+    t.sets = E.summitItems(t.sets);
     await introScene({kicker: `Elite Four · ${A.e4pos + 1} of 4`, title: g.title, sub: `${modeName(g)} battle · ${g.members.length} ${g.members.length === 1 ? 'trainer' : 'trainers'}`, color: g.color,
       speakers: g.members.map(k => ({key: k, first: LEADERS[k].first, name: LEADERS[k].title, color: LEADERS[k].color, line: E4_TALK[g.key].intro.find(x => x[0] === k)[1]})),
       sets: t.sets, owners: t.owners});
@@ -2813,7 +2814,7 @@ async function advChallenge() {
   else {
     lv = champLv();
     if (summitOpen()) { sets = mirrorSets(); lv = Math.max(...sets.map(x => x.level)); }
-    else { A.champTeam = E.CHAMPION_TEXT; sets = E.leaderSets(A.champTeam, lv); }
+    else { A.champTeam = E.CHAMPION_TEXT; sets = E.trainerItems('champion', E.leaderSets(A.champTeam, lv)); }
   }
   const sp = speakerFor(st);
   if (st.kind === 'champion') { if (duskBusy) return; duskBusy = true; try { await duskIn(); await championIntro(sets, lv, sp, isTT() ? {name: TONY_NAME, lines: tonyLines(A.playerName), tony: true} : summitAnna() ? {name: ANNA_CHAMP, lines: ANNA_CHAMP_LINES, jerry: true} : summitOpen() ? {name: `MIRROR ${A.playerName}`.toUpperCase(), lines: MIRROR_LINES.intro} : {}); } finally { duskBusy = false; } }
@@ -3913,7 +3914,7 @@ function questContinue(i) {
     advFight({type: 'questWild', quest: i, catchable: !!mon.family, sets: [JSON.parse(JSON.stringify(mon))], foe: {name: 'Wild', wild: true, key: null, color: ar.color, icon: ar.icon, title: `Wild ${mon.species}`, subtitle: `${ar.name} · ${q.step + 1} of ${nWild}`}});
   } else {
     talk({name: qName(q), key: TRAINER_ART[q.trainer] || null, color: ar.color, icon: ar.icon}, isTT() && TT_QUEST[i] ? ttLines(TT_QUEST[i]) : [`You made it all the way through ${ar.name}? Then let's see what your team can do!`]).then(() => {
-      advFight({type: 'questTrainer', quest: i, sets: JSON.parse(JSON.stringify(q.trainerTeam)), gameType: q.refresh ? q.refresh.mode : undefined, foe: {name: qName(q), key: TRAINER_ART[q.trainer] || null, color: ar.color, icon: 'star', title: qName(q), subtitle: `${ar.name} · ${q.refresh ? (q.refresh.mode === 'triples' ? 'triples · ' : 'doubles · ') : ''}level ${qTrainerLv(q)}`}});
+      advFight({type: 'questTrainer', quest: i, sets: E.trainerItems(AREAS[i].trainer, JSON.parse(JSON.stringify(q.trainerTeam))), gameType: q.refresh ? q.refresh.mode : undefined, foe: {name: qName(q), key: TRAINER_ART[q.trainer] || null, color: ar.color, icon: 'star', title: qName(q), subtitle: `${ar.name} · ${q.refresh ? (q.refresh.mode === 'triples' ? 'triples · ' : 'doubles · ') : ''}level ${qTrainerLv(q)}`}});
     });
   }
 }
@@ -4209,10 +4210,10 @@ function trailWild() {
 }
 async function trailFight(i) {
   const lv = trailLv(i), name = TRAIL_TRAINERS[i];
-  const sets = TRAIL_TEAMS[i].map(k => {
+  const sets = E.trainerItems(name, TRAIL_TEAMS[i].map(k => {
     const set = E.regionalWild(17, lv, k), swap = (TRAIL_MOVES[name] || {})[k];
     return swap ? {...set, moves: set.moves.map(m => swap[m] || m)} : set;
-  });
+  }));
   await talk({name, key: TRAINER_ART[name] || null, color: '#e8c76a', icon: 'crown'}, [TRAIL_LINES[i].intro]);
   advFight({type: 'trailTrainer', idx: i, lv, sets, foe: {name, key: TRAINER_ART[name] || null, color: '#e8c76a', icon: 'crown', title: name, subtitle: `${TRAIL} · level ${lv}`}});
 }
@@ -5001,7 +5002,7 @@ async function shamFight(k) {
     : t[0] === 'Shamburg Lieutenant Kathi' ? [`You'll pay for spoiling our plans. The Boss had everything lined up, the ultimate power! Now you'll never know what he discovered!`]
     : boss ? [`So you got past my team. I am the boss of Team Shamburg. No trainer has ever kept their Mons after facing me!`]
     : [`You beat my partner? Then you still have to get past me. No healing, no breaks!`]);
-  const sets = SHAM_TEAMS[t[0]].map(n => E.monOf(n, lv));
+  const sets = E.trainerItems(t[0], SHAM_TEAMS[t[0]].map(n => E.monOf(n, lv)));
   advFight({type: 'shamburg', sham: k, k: n, lv, sets, foe: {name: t[0], key: SHAM_ART[t[0]] || null, color: SHAM_COLOR, icon: 'star', title: t[0], subtitle: `Team Shamburg · ${n + 1} of ${S.trainers.length} · level ${lv}`}});
 }
 function routeBattle(r) {
