@@ -24,6 +24,7 @@
 - Wild Mon at 1 HP cannot act that turn and cannot heal while the catch prompt is up (catching is not stun-lockable).
 - Doubles and triples exist in link battles and some fights. They are **not** VGC: no bring-4, no level 50, no clauses. All Mons on the team stay in, you pick leads. (A real VGC mode was offered, not requested.)
 - Battle Hall teams: Adventure team and built teams can always battle. Only "no Mons" or "a Mon with no moves" blocks a team; legality problems are shown as heads-ups (the checker was deliberately relaxed). The builder's move list still offers only legal moves.
+- Black Belt Ryo's Chetswatch knows Ice Punch instead of Coaching, as a one-off exception (Tyler, December 22, 2026). No other Chetswatch can learn it. Trainer move swaps like this are in `TRAIL_MOVES`.
 - Area weather in side quests is applied in wild and boss fights (not the six Laurel Pass sites). Rainrush Valley is permanent Rain.
 - Immunity messages (Psychic Terrain, Queenly Majesty, Dazzling, Armor Tail) show in the battle log.
 
