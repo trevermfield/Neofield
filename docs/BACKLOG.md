@@ -51,7 +51,7 @@ Tyler notes:
 
 ## Feature log
 ### Since the earlier handoff (newest first)
-- Held items and the Bagdex, Stages 1 and 2 (see `docs/ARCHITECTURE.md`, "Held items and the Bagdex"). In review.
+- Held items and the Bagdex, Stages 1 and 2 (see `docs/ARCHITECTURE.md`, "Held items and the Bagdex"). Live since December 21, 2026. Bagdex rows restyled to Tyler's mockup (bigger picture, name then a colored #001 number, button beside the picture).
 - Rainrush Valley added as side quest 16 (Rain, Ace Catcher Finn, Water/Electric Mons, Route 16 pool); Dragon's Den moved to 17 (after Skyquiver, Route 17 pool, Rayne level 62, 80 after the Summit). Saves migrate.
 - Battle Hall no longer blocks teams for legality reasons; only "no Mon" or "a Mon with no moves" blocks.
 - Okla's aide now gives the revived Cryodon whenever the map opens past the Route 6 stage (not only when Route 6 is tapped).

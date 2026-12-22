@@ -298,15 +298,20 @@ textarea { width: 100%; box-sizing: border-box; min-height: 160px; background: v
 .bdgroup h2 { margin: 6px 0 8px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
 .bdgroup h2 i { width: 12px; height: 12px; border-radius: 50%; background: var(--c); display: inline-block; }
 .bdlist { display: flex; flex-direction: column; gap: 8px; }
-.bdrow { display: grid; grid-template-columns: 64px 1fr; gap: 10px; align-items: center; border: 1px solid var(--line); border-left: 4px solid var(--c); border-radius: 10px; background: var(--panel); padding: 8px 10px; }
+.bdrow { display: grid; grid-template-columns: minmax(0, 34%) minmax(0, 1fr); gap: 8px; align-items: center; border: 1px solid var(--line); border-left: 4px solid var(--c); border-radius: 10px; background: var(--panel); padding: 8px; }
 .bdart { width: 64px; height: 64px; border-radius: 8px; overflow: hidden; background: var(--bg-2); display: flex; align-items: center; justify-content: center; color: var(--dim); font-size: 26px; font-weight: 700; }
 .heldgot { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: center; text-align: left; width: 100%; padding: 8px 10px; border-radius: 12px; background: var(--bg-2); border-left: 4px solid var(--c); }
 .heldgot small { display: block; color: var(--dim); margin-top: 2px; }
 .bdart img { width: 100%; height: 100%; display: block; }
-.bdtxt b { display: block; font-size: 15px; }
+.bdrow .bdart { width: 100%; max-width: 170px; height: auto; aspect-ratio: 1; }
+.bdtxt { align-self: stretch; display: flex; flex-direction: column; justify-content: center; border-left: 1px solid var(--line); padding-left: 8px; }
+.bdtxt b { display: block; font-size: 16px; line-height: 1.2; }
+.bdnum { color: var(--accent); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .bdtxt small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
 .bdstate { display: block; font-size: 12px; margin-top: 4px; color: var(--accent); }
-.bdbtn { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; }
+.bdbtn { margin-top: 8px; }
+.bdbtn .btn { padding: 9px 10px; font-size: 13px; line-height: 1.25; max-width: 100%; text-wrap: balance; }
+.bdbtn .btn.primary { padding: 9px 24px; font-size: 15px; }
 .bdrow.locked { opacity: .75; }
 .bdpick { border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); padding: 10px; display: flex; flex-direction: column; gap: 6px; max-height: 55vh; overflow-y: auto; }
 .bdpick > * { flex-shrink: 0; }

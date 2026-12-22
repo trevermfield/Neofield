@@ -4384,11 +4384,12 @@ function renderBagdex() {
     pick.innerHTML = `<b>Give ${esc(h.name)} to which Mon?</b>${rows}<button class="btn" data-givecancel="1" type="button">Cancel</button>`;
     pick.hidden = false;
   } else pick.hidden = true;
+  const num = n => `<span class="bdnum">#${pad3(n)}</span>`;
   const group = g => E.HELD.filter(h => h.group === g).map(h => {
-    if (h.locked) return `<div class="bdrow locked" id="bd-${h.n}" style="--c:${E.GROUPS[g].color}"><div class="bdart">?</div><div class="bdtxt"><b>#${h.n} ???</b><small>???</small></div></div>`;
+    if (h.locked) return `<div class="bdrow locked" id="bd-${h.n}" style="--c:${E.GROUPS[g].color}"><div class="bdart">?</div><div class="bdtxt"><b>??? ${num(h.n)}</b><small>???</small></div></div>`;
     const art = h.art ? `<img src="${h.art}" alt="" loading="lazy" draggable="false">` : '?';
     const free = freeCount(h.n), holders = holdersOf(h.n);
-    let state = '', btn = '';
+    let state = '', btn = '';   // the Take and Give buttons already say who holds it, so the line only shows for fruit counts and when there is no button (in battle, or not obtained)
     if (h.stack) {
       state = `You have ${free}`;
       if (free > 0 && !bdBattle) btn = `<button class="btn primary" data-give="${h.n}" type="button">Give</button>`;
@@ -4400,7 +4401,7 @@ function renderBagdex() {
       state = 'Free to give';
       if (!bdBattle) btn = `<button class="btn primary" data-give="${h.n}" type="button">Give</button>`;
     } else state = 'Not obtained yet';
-    return `<div class="bdrow" id="bd-${h.n}" style="--c:${E.GROUPS[g].color}"><div class="bdart">${art}</div><div class="bdtxt"><b>#${h.n} ${esc(h.name)}</b><small>${esc(h.desc)}</small><span class="bdstate">${state}</span></div>${btn ? `<div class="bdbtn">${btn}</div>` : ''}</div>`;
+    return `<div class="bdrow" id="bd-${h.n}" style="--c:${E.GROUPS[g].color}"><div class="bdart">${art}</div><div class="bdtxt"><b>${esc(h.name)} ${num(h.n)}</b><small>${esc(h.desc)}</small>${state && (h.stack || !btn) ? `<span class="bdstate">${state}</span>` : ''}${btn ? `<div class="bdbtn">${btn}</div>` : ''}</div></div>`;
   }).join('');
   $('bdList').innerHTML = Object.keys(E.GROUPS).map(g => `<div class="bdgroup"><h2><i style="--c:${E.GROUPS[g].color}"></i>${esc(E.GROUPS[g].label)}</h2><div class="bdlist">${group(g)}</div></div>`).join('');
 }
