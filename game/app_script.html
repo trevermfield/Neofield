@@ -2425,7 +2425,13 @@ const LEG0 = AREAS.length - 6;   // index of the first legendary quest (the ordi
 AREAS.push({name: 'Glitch Shore', kind: 'Shore', types: ['Normal'], trainer: 'Missingno', color: '#8f84d8', icon: 'eye', legend: 'missingno', lv: 99});
 const MISS = AREAS.length - 1;
 // The one fruit found in each named area: {area name: Bagdex number}. Routes, Laurel Pass itself and Prof. Okla's Lab give any fruit.
-const AREA_FRUIT = {};
+const AREA_FRUIT = {
+  'Whisperleaf Forest': 11, 'Echo Cave': 12, 'Galecrest Mountain': 14, 'Mirror Lake': 18, 'Sunscar Desert': 16, 'Emberpeak Volcano': 19,
+  'Fogmire Swamp': 15, 'Frostfang Tundra': 21, 'Old Stone Ruins': 18, 'Saltwind Beach': 22, 'Thunder Plains': 20, 'Duskwood Grove': 23,
+  'Skyreach Cliffs': 17, 'Old Iron Works': 20, 'Fairy Meadow': 12, 'Rainrush Valley': 23, "Dragon's Den": 19,
+  'Whiteout Summit': 21, 'Stormcall Ridge': 14, 'Embersong Glade': 16, 'Rose Rock Canyon': 22, 'Tarwing Crater': 15, 'Whisperwind Perch': 11,
+  'Glitch Shore': 11,   // secret: never named in the Bagdex (see whereFound)
+};
 const TRAIL = 'Laurel Pass';
 const TRAIL_TRAINERS = ['Ace Trainer Mira', 'Veteran Boone', 'Cooltrainer Juno', 'Black Belt Ryo', 'Expert Hana'];
 // each Laurel Pass trainer has a fixed team (family keys)
@@ -4360,7 +4366,7 @@ function fruitHere() {
 // "Where to find it" in the Bagdex
 function whereFound(h) {
   if (h.stack) {
-    const at = AREAS.filter(a => AREA_FRUIT[a.name] === h.n).map(a => a.name);
+    const at = AREAS.filter(a => AREA_FRUIT[a.name] === h.n && a.name !== 'Glitch Shore').map(a => a.name);
     return ['All routes', ...at].join(', ').replace(/, ([^,]*)$/, ' and $1');
   }
   return E.START_ITEMS.includes(h.n) ? 'Gift from Prof. Okla' : 'Battle Reward';
