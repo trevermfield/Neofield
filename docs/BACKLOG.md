@@ -9,7 +9,8 @@ Keep this current. When you finish something, move it from **Open** to **Feature
 - Stage 3: Victory Summit shop items and prices. Do enemy trainers hold items? Tyler will decide soon.
 - Locked items to unlock later: 10 Strange Coin (needs the Abyssal and Ascendant types), 24 Omega Seed (needs Omega evolution), 43, 53, 60.
 - Art: #51 Forced Recall is withheld (the supplied picture looks like a third-party card). The art file for #26 is named "Predetor Lens" in Drive; the game uses "Predator Lens" from the sheet.
-- Not tested in a real browser yet (see the pull request). Run `npm run build`, `npm run check-teams`, `node game/bagdex_test.mjs`, then try the Bagdex in Developer mode: give every item, give and take, battle with a fruit, release and trade.
+- Bagdex screens tested in a browser at phone size with a stand-in for the battle simulator (installs were blocked): give, swap, take, Farm, release, save, view-only mode. Fixed: the "give to which Mon?" list opened off-screen when scrolled down, and the lead screen showed the original item names.
+- Still to test with the real simulator: `npm ci`, `npm run build`, `npm run check-teams`, `node game/bagdex_test.mjs`, then a battle with a fruit, item effects and log names in battle, the Bagdex button inside a battle, and a trade.
 ### Tucker and Tanner
 - Heavyweights quotes: complete, they are in the Tanner and Tucker gym leader and side quest intros.
 - Tanner: needs more brainstorming. Current idea: a rage meter that fills when his Mons are hit by super effective moves and confuses all his Mons if it gets too high. His starter story with Eggyhen is built (see the feature log). Only for a player named exactly Tanner.

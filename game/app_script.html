@@ -217,11 +217,12 @@ function showLeadScreen() {
     : `Online battle. ${battle.activePerHalf > 1 ? `Pick ${leadNeed()} Mon${leadNeed() === 1 ? '' : 's'} to send out first, in order.` : 'Pick who goes out first.'} ${foe.name} is choosing too.`;
   $('foeRoster').innerHTML = battle[FOE].pokemon.filter(p => p.name !== 'Nobody').map(p => `${esc(p.species.name)} <span class="lvl">Lv ${p.level}</span> ${typesHTML(p.species.types)}`).join('<br>');
   const carry = ctx && ctx.kind !== undefined;
+  const leadItem = n => ctx && ctx.kind === 'adventure' ? E.shownItemName(n) : n;   // Bagdex items show their Neofield name
   $('leadList').innerHTML = battle[ME].pokemon.map((p, i) => {
     if (p.name === 'Nobody') return '';
     const pct = p.maxhp ? p.hp / p.maxhp * 100 : 0;
     const hpBar = carry ? `<span class="hpmini"><i style="width:${pct}%;background:${hpColor(pct)}"></i></span><small>${p.fainted ? 'Fainted' : `${p.hp}/${p.maxhp} HP`} ${p.status && !p.fainted ? statusPill(p.status, true) : ''}</small>` : '';
-    return `<button class="pick" id="lead-${i}" data-i="${i + 1}" ${p.fainted ? 'disabled' : ''}><div><b><span class="ord" hidden></span>${esc(p.species.name)} <span class="lvl">Lv ${p.level}</span></b><small>${esc(p.item ? E.Dex.items.get(p.item).name : '')} · ${p.moveSlots.map(m => esc(m.move)).join(', ')}</small>${hpBar}</div>${typesHTML(p.species.types)}</button>`;
+    return `<button class="pick" id="lead-${i}" data-i="${i + 1}" ${p.fainted ? 'disabled' : ''}><div><b><span class="ord" hidden></span>${esc(p.species.name)} <span class="lvl">Lv ${p.level}</span></b><small>${esc(p.item ? leadItem(E.Dex.items.get(p.item).name) : '')} · ${p.moveSlots.map(m => esc(m.move)).join(', ')}</small>${hpBar}</div>${typesHTML(p.species.types)}</button>`;
   }).join('') + (battle.activePerHalf > 1 ? `<button class="btn primary leadgo" id="leadGo" disabled>Send out</button>` : '');
   $('leadBack').textContent = mode !== 'cpu' ? 'Back to lobby' : ctx && ctx.kind === 'journey' ? 'Back to map' : 'Back';
   show('lead');

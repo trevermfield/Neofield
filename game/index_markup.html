@@ -294,6 +294,7 @@ textarea { width: 100%; box-sizing: border-box; min-height: 160px; background: v
 .bdscreen { position: fixed; inset: 0; z-index: 40; background: var(--bg); overflow-y: auto; overscroll-behavior: contain; }
 .bdscreen[hidden] { display: none; }
 .bdwrap { max-width: 640px; margin: 0 auto; padding: 18px 14px 40px; display: flex; flex-direction: column; gap: 14px; }
+.bdhead { position: sticky; top: 0; z-index: 1; background: var(--bg); margin-top: -18px; padding: calc(18px + env(safe-area-inset-top, 0px)) 0 8px; display: flex; flex-direction: column; gap: 10px; }   /* stays in view, so the "give to which Mon?" list is never off-screen */
 .bdgroup h2 { margin: 6px 0 8px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
 .bdgroup h2 i { width: 12px; height: 12px; border-radius: 50%; background: var(--c); display: inline-block; }
 .bdlist { display: flex; flex-direction: column; gap: 8px; }
@@ -305,7 +306,8 @@ textarea { width: 100%; box-sizing: border-box; min-height: 160px; background: v
 .bdstate { display: block; font-size: 12px; margin-top: 4px; color: var(--accent); }
 .bdbtn { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; }
 .bdrow.locked { opacity: .75; }
-.bdpick { border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+.bdpick { border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); padding: 10px; display: flex; flex-direction: column; gap: 6px; max-height: 55vh; overflow-y: auto; }
+.bdpick > * { flex-shrink: 0; }
 .bdpick button { text-align: left; }
 .bdpick small { color: var(--muted); display: block; }
 .shoprow .price { font-variant-numeric: tabular-nums; color: #e8c76a; font-weight: 700; font-size: 13px; }
@@ -1188,9 +1190,11 @@ img.monart { object-fit: contain; user-select: none; -webkit-user-drag: none; }
 
 <div class="bdscreen" id="bagdex" hidden>
   <div class="bdwrap">
-    <header class="guidehead"><h1>Bagdex</h1><button class="btn" id="bdBack" type="button">Back</button></header>
-    <p class="note" id="bdNote"></p>
-    <div class="bdpick" id="bdPick" hidden></div>
+    <div class="bdhead">
+      <header class="guidehead"><h1>Bagdex</h1><button class="btn" id="bdBack" type="button">Back</button></header>
+      <p class="note" id="bdNote"></p>
+      <div class="bdpick" id="bdPick" hidden></div>
+    </div>
     <div id="bdList"></div>
   </div>
 </div>
