@@ -93,7 +93,7 @@ export const HELD = T.map(([n, name, base, group, desc, types]) => ({
   n, name, base, group, desc, types: types || null,
   stack: group === 'green',       // fruits and seeds stack ("you have 3"); every other item exists once
   locked: LOCKED.has(n),
-  art: n !== 51 ? `items/${String(n).padStart(2, '0')}.webp` : '',   // 51's art is withheld until it is confirmed to be family-made
+  art: `items/${String(n).padStart(2, '0')}.webp`,
 }));
 const BY_N = new Map(HELD.map(h => [h.n, h]));
 export const heldInfo = n => BY_N.get(+n) || null;

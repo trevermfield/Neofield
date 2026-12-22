@@ -217,7 +217,7 @@ function showLeadScreen() {
     : `Online battle. ${battle.activePerHalf > 1 ? `Pick ${leadNeed()} Mon${leadNeed() === 1 ? '' : 's'} to send out first, in order.` : 'Pick who goes out first.'} ${foe.name} is choosing too.`;
   $('foeRoster').innerHTML = battle[FOE].pokemon.filter(p => p.name !== 'Nobody').map(p => `${esc(p.species.name)} <span class="lvl">Lv ${p.level}</span> ${typesHTML(p.species.types)}`).join('<br>');
   const carry = ctx && ctx.kind !== undefined;
-  const leadItem = n => ctx && ctx.kind === 'adventure' ? E.shownItemName(n) : n;   // Bagdex items show their Neofield name
+  const leadItem = n => neoItems() ? E.shownItemName(n) : n;   // Bagdex items show their Neofield name
   $('leadList').innerHTML = battle[ME].pokemon.map((p, i) => {
     if (p.name === 'Nobody') return '';
     const pct = p.maxhp ? p.hp / p.maxhp * 100 : 0;
@@ -433,6 +433,11 @@ function parseHP(str, side) {
 }
 function pctOf(side) { const v = view[side]; return v.maxhp ? v.hp / v.maxhp * 100 : 0; }
 
+// Bagdex names are shown in the Adventure and wherever your Adventure team fights in the Battle Hall
+function neoItems() {
+  if (ctx && (ctx.kind === 'adventure' || ctx.kind === 'journey')) return ctx.kind === 'adventure';
+  const t = myTeam(); return !!t && t.kind === 'adv';
+}
 function translate(lines) {
   const out = [];
   const foeName = foe.name;
@@ -442,7 +447,7 @@ function translate(lines) {
   const ownerOf = id => (ctx && ctx.fight && ctx.fight.owners && ctx.fight.owners[nick(id)]) || foeName;   // doubles and triples: whose Mon is it
   const Nm = id => sideOf(id) === ME ? `<span class="key">${esc(nick(id))}</span>` : foe.wild ? `Wild <span class="key">${esc(nick(id))}</span>` : `${esc(ownerOf(id))}'s <span class="key">${esc(nick(id))}</span>`;
   const nm = Nm;
-  const advItem = n => ctx && ctx.kind === 'adventure' ? E.shownItemName(n) : n;   // Bagdex items hold a real item's code under a new name
+  const neo = neoItems(), advItem = n => neo ? E.shownItemName(n) : n;   // Bagdex items hold a real item's code under a new name
   const fromTag = parts => { const f = parts.find(x => x && x.startsWith('[from]')); if (!f) return ''; const n = f.slice(7).replace(/^(item|ability|move): /, '').trim(); return f.slice(7).startsWith('item:') ? advItem(n) : n; };
   const teamOf = s => s.startsWith(ME) ? 'your team' : `${esc(foeName)}'s team`;
 
@@ -984,7 +989,7 @@ function renderControlsMulti(req) {
   const usedMega = mc.parts.some(p => /mega$/.test(p));
   let html = `<div class="mpick">`;
   if (forced) {
-    html += `<div class="prompt">Choose a replacement for the fainted Mon.</div><div class="swaps">${mcBench(req).map(x => swapBtn(x)).join('')}</div>`;
+    html += `<div class="prompt">${me && !me.fainted ? `Choose a Mon to switch in for ${mcName(me)}.` : 'Choose a replacement for the fainted Mon.'}</div><div class="swaps">${mcBench(req).map(x => swapBtn(x)).join('')}</div>`;
   } else if (mc.stage === 'target') {
     const m = act.moves[mc.move - 1], mv = E.Dex.moves.get(m.id);
     const locs = E.targetLocs(battle, me, m.target || mv.target);
@@ -5440,7 +5445,7 @@ function advHallSets() {
   const top = A.team.slice(0, 6);
   top.forEach(ensureMoves);
   const sets = E.playerSets(top), seen = {};
-  sets.forEach((st, k) => { if (top[k] && top[k].lustrous) st.lustrous = true; });
+  sets.forEach((st, k) => { if (top[k] && top[k].lustrous) st.lustrous = true; if (top[k] && top[k].held) st.held = top[k].held; });
   for (const st of sets) { let nm = st.species; seen[nm] = (seen[nm] || 0) + 1; if (seen[nm] > 1) nm += ' ' + seen[nm]; st.name = nm; }
   return sets;
 }
