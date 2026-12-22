@@ -1442,7 +1442,7 @@ function dexCard(set, idx) {
     const osp = E.Dex.species.get(om.name), oab = E.Dex.abilities.get(om.ability);
     mega = `<div class="kv"><div class="lbl">Omega evolution</div>
       <p><b>${esc(om.label)}</b> ${typesHTML(osp.types)}</p>
-      <p><b>${esc(oab.name)}:</b> <span>${esc(oab.shortDesc || oab.desc)}</span></p>
+      <p><b>${esc(oab.name)}:</b> <span>${esc(om.abilityText)}</span></p>
       <p><b>Moves:</b> <span>${om.moves.map(esc).join(', ')}</span></p></div>
       ${statBlock(set, osp, 'Stats after Omega evolving')}`;
   }
@@ -2706,6 +2706,7 @@ function readAdvHP() {
     if (i >= 0) {
       A.team[i].frac = p.fainted ? 0 : p.hp / p.maxhp;
       if (A.team[i].held && E.fruitWasEaten(p, A.team[i].held)) A.team[i].held = 0;   // fruits and seeds are used up; every other item is still held after the fight
+      if (p.omegaSpent) (A.dex.omega = A.dex.omega || {})[toId(p.set.species)] = 1;   // its Omega form is now in the MonDex
     }
   }
 }
@@ -5209,6 +5210,34 @@ function matchupRows(types) {
   return [4, 2, 0.5, 0.25, 0].filter(k => groups[k].length).map(k => `<div><span class="k ${lbl[k][1]}">${lbl[k][0]}</span>${typesHTML(groups[k])}</div>`).join('');
 }
 let dexLus = false;
+// The Normal / Lustrous / Omega buttons on an entry; each appears once the player has seen it
+function dexLooks(reg, now) {
+  const looks = [['0', 'Normal']];
+  if (A.dex.lus && A.dex.lus[reg.id] && E.LUSTROUS_PICS.has(reg.id)) looks.push(['1', 'Lustrous']);
+  if (A.dex.omega && A.dex.omega[reg.id] && E.hasOmega(reg.id)) looks.push(['omega', 'Omega']);
+  return looks.length < 2 ? '' : `<div class="dexlus">${looks.map(([k, l]) => `<button class="btn ${k === now ? 'primary' : 'ghost'}" data-dexlus="${k}" data-dexname="${esc(reg.name)}">${l}</button>`).join('')}</div>`;
+}
+// The Omega page of an entry: only what is different from the normal form
+function showDexOmega(name) {
+  const om = E.hasOmega(name), sp = E.Dex.species.get(om.name), base = E.Dex.species.get(name), reg = E.regionalInfo(name), ab = E.Dex.abilities.get(om.ability);
+  const stats = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'], lbl = {hp: 'HP', atk: 'Atk', def: 'Def', spa: 'SpA', spd: 'SpD', spe: 'Spe'};
+  const v = k => sp.baseStats[k], up = k => v(k) - base.baseStats[k];
+  const statHTML = stats.map(k => `<span class="s">${lbl[k]}</span><span class="v">${v(k)}</span><span class="up">${up(k) ? (up(k) > 0 ? '+' : '') + up(k) : ''}</span><span class="bar"><i style="width:${Math.min(100, v(k) / 1.6)}%;background:${v(k) >= 100 ? 'var(--hp-good)' : v(k) >= 60 ? 'var(--hp-mid)' : 'var(--hp-low)'}"></i></span>`).join('');
+  const moves = om.moves.map(n => { const m = E.Dex.moves.get(n);
+    return `<div class="mv" style="--t:${TYPE_COLORS[m.type]}"><div class="top"><b${E.isSignature(m.id) ? ' class="sig"' : ''}>${esc(m.name)}</b>${typesHTML([m.type])}</div><div class="nums">${m.category === 'Status' ? 'Status' : `${m.category} · ${m.basePower} power`} · ${m.accuracy === true ? 'Never misses' : m.accuracy + '% acc'} · ${m.pp} PP</div><p>${esc(m.shortDesc || m.desc)}</p></div>`; }).join('');
+  $('dexEntryView').innerHTML = `<div class="dexentry">
+    ${dexLooks(reg, 'omega')}
+    <div class="dexhero" style="--c:${reg.color}"><div class="pic" id="dexPic">${artOf(om.name)}</div><div>
+      <div class="num">Neofield #${pad3(reg.num)} · Omega form</div><h2>${esc(om.label)}</h2>${typesHTML(sp.types)}</div></div>
+    <div class="kv"><div class="lbl">How to get it</div><p>Give a ${esc(name)} an Omega Seed, then tick Omega Evolve in battle. The seed is used up, and it lasts until the battle ends.</p></div>
+    <div class="kv"><div class="lbl">Ability</div><p><b>${esc(ab.name)}:</b> ${esc(om.abilityText)}</p></div>
+    <div class="kv"><div class="lbl">Base stats · total ${stats.reduce((a, k) => a + v(k), 0)}</div><div class="statgrid ups">${statHTML}</div></div>
+    <div class="kv"><div class="lbl">Omega moves</div><div class="mvlist">${moves}</div></div>
+    <div class="kv"><div class="lbl">Type matchups when defending</div><div class="mults">${matchupRows(sp.types)}</div></div>
+  </div>`;
+  $('dexListView').hidden = true; $('dexEntryView').hidden = false;
+  setAccent(reg.color); $('dexScroll').scrollTop = 0;
+}
 function showDexEntry(name, lus) {
   dexLus = !!lus;
   const sp = E.Dex.species.get(name), reg = E.regionalInfo(name);
@@ -5229,7 +5258,7 @@ function showDexEntry(name, lus) {
   const dexNav = `<div class="dexnav"><button class="btn ghost" data-dexgo="${esc(prevN)}" ${prevN ? '' : 'disabled'}>‹ Previous</button><button class="btn ghost" data-dexgo="${esc(nextN)}" ${nextN ? '' : 'disabled'}>Next ›</button></div>`;
   $('dexEntryView').innerHTML = `<div class="dexentry">
     ${dexNav}
-    ${adv && reg && A.dex.lus && A.dex.lus[reg.id] && E.LUSTROUS_PICS.has(reg.id) ? `<div class="dexlus"><button class="btn ${dexLus ? 'ghost' : 'primary'}" data-dexlus="0">Normal</button><button class="btn ${dexLus ? 'primary' : 'ghost'}" data-dexlus="1">Lustrous</button></div>` : ''}
+    ${adv && reg ? dexLooks(reg, dexLus ? '1' : '0') : ''}
     <div class="dexhero" style="--c:${color}"><div class="pic" id="dexPic">${reg ? E.monArt(reg.id, '', dexLus) : natArt(sp.num, sp.id) || '#' + sp.num}</div><div>
       <div class="num">${reg ? `Neofield #${pad3(reg.num)}` : `National #${pad3(sp.num)}`}${status ? ' · ' + status : ''}</div><h2>${esc(sp.name)}</h2>${reg && reg.cat ? `<div class="dexcat">${esc(reg.cat)}</div>` : ''}${typesHTML(sp.types)}</div></div>
     ${reg ? `<p class="flavor">${esc(reg.entry)}</p>` : ''}
@@ -5244,7 +5273,7 @@ function showDexEntry(name, lus) {
   setAccent(color);
   $('dexScroll').scrollTop = 0;
 }
-$('dexEntryView').addEventListener('click', e => { const l = e.target.closest('[data-dexlus]'); if (l) { const nm = $('dexEntryView').querySelector('h2').textContent; showDexEntry(nm, l.dataset.dexlus === '1'); return; } const b = e.target.closest('[data-dexgo]'); if (b && !b.disabled && b.dataset.dexgo) showDexEntry(b.dataset.dexgo); });
+$('dexEntryView').addEventListener('click', e => { const l = e.target.closest('[data-dexlus]'); if (l) { if (l.dataset.dexlus === 'omega') showDexOmega(l.dataset.dexname); else showDexEntry(l.dataset.dexname, l.dataset.dexlus === '1'); return; } const b = e.target.closest('[data-dexgo]'); if (b && !b.disabled && b.dataset.dexgo) showDexEntry(b.dataset.dexgo); });
 $('openDexMain').addEventListener('click', () => { if (E) openDex('main', 'setup'); });
 $('mapDex').addEventListener('click', () => { if (A) openDex('adventure', 'map'); });
 
