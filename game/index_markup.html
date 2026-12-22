@@ -291,6 +291,23 @@ textarea { width: 100%; box-sizing: border-box; min-height: 160px; background: v
 .shoprow { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; background: var(--panel); }
 .shoprow b { display: block; font-size: 15px; }
 .shoprow small { color: var(--muted); font-size: 12px; display: block; }
+.bdscreen { position: fixed; inset: 0; z-index: 40; background: var(--bg); overflow-y: auto; overscroll-behavior: contain; }
+.bdscreen[hidden] { display: none; }
+.bdwrap { max-width: 640px; margin: 0 auto; padding: 18px 14px 40px; display: flex; flex-direction: column; gap: 14px; }
+.bdgroup h2 { margin: 6px 0 8px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.bdgroup h2 i { width: 12px; height: 12px; border-radius: 50%; background: var(--c); display: inline-block; }
+.bdlist { display: flex; flex-direction: column; gap: 8px; }
+.bdrow { display: grid; grid-template-columns: 64px 1fr; gap: 10px; align-items: center; border: 1px solid var(--line); border-left: 4px solid var(--c); border-radius: 10px; background: var(--panel); padding: 8px 10px; }
+.bdart { width: 64px; height: 64px; border-radius: 8px; overflow: hidden; background: var(--bg-2); display: flex; align-items: center; justify-content: center; color: var(--dim); font-size: 26px; font-weight: 700; }
+.bdart img { width: 100%; height: 100%; display: block; }
+.bdtxt b { display: block; font-size: 15px; }
+.bdtxt small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.bdstate { display: block; font-size: 12px; margin-top: 4px; color: var(--accent); }
+.bdbtn { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; }
+.bdrow.locked { opacity: .75; }
+.bdpick { border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+.bdpick button { text-align: left; }
+.bdpick small { color: var(--muted); display: block; }
 .shoprow .price { font-variant-numeric: tabular-nums; color: #e8c76a; font-weight: 700; font-size: 13px; }
 .shoprow .btn { padding: 9px 14px; }
 .tutorbox { border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; background: var(--panel); display: flex; flex-direction: column; gap: 8px; }
@@ -1163,10 +1180,19 @@ img.monart { object-fit: contain; user-select: none; -webkit-user-drag: none; }
   <section class="screen" id="jbag" hidden>
     <div class="scroll">
       <header class="guidehead"><h1>Team &amp; bag</h1><button class="btn" id="jbagShare" type="button" hidden aria-pressed="true"></button><button class="btn" id="jbagBack">Back to map</button></header>
-      <div class="section"><h2>Bag</h2><div class="bagrow" id="jbagItems"></div><p class="note" id="jbagNote">Pick an item, then the Mon to use it on.</p></div>
+      <div class="section"><h2>Bag</h2><div class="bagrow" id="jbagItems"></div><p class="note" id="jbagNote">Pick an item, then the Mon to use it on.</p><div class="row"><button class="btn" id="jbagDex" type="button" hidden>View Bagdex</button></div></div>
       <div class="section"><h2>Your team</h2><div class="swaps" id="jbagTeam"></div></div>
     </div>
   </section>
+</div>
+
+<div class="bdscreen" id="bagdex" hidden>
+  <div class="bdwrap">
+    <header class="guidehead"><h1>Bagdex</h1><button class="btn" id="bdBack" type="button">Back</button></header>
+    <p class="note" id="bdNote"></p>
+    <div class="bdpick" id="bdPick" hidden></div>
+    <div id="bdList"></div>
+  </div>
 </div>
 
 <div class="whois" id="whois" aria-live="polite">

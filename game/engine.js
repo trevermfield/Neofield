@@ -2,3 +2,4 @@
 // this file only adds PeerJS for Link Battle, which needs a browser.
 export * from './core.js';
 export {Peer} from 'peerjs';
+export * from './items.js';

@@ -1,6 +1,7 @@
 // Battle engine wrapper + computer opponent AI, built on the Showdown battle simulator (@pkmn/sim).
 import {Battle, Dex, Teams, TeamValidator} from '@pkmn/sim';
 import {TEAM_TEXT} from './teams.js';
+import {grayBoost} from './items.js';
 
 export const FORMAT = 'gen9nationaldexubers';
 // Moves have their base PP (no PP Ups, which would give 8/5 of it)
@@ -153,6 +154,7 @@ export function estimate(battle, atk, def, moveId) {
   if (ab === 'dryskin' && type === 'Fire') dmg *= 1.25;
   if (ab === 'multiscale' && def.hp === def.maxhp) dmg *= 0.5;
   if (itemOf(atk) === 'lifeorb') dmg *= 1.3;
+  dmg *= grayBoost(itemOf(atk), type);   // Neofield's custom type-boost items (Bagdex 1 to 9)
   if (ateBoost) dmg *= 1.2;
   if (aab === 'megalauncher' && move.flags.pulse) dmg *= 1.5;
   if (aab === 'ironfist' && move.flags.punch) dmg *= 1.2;

@@ -3,6 +3,13 @@
 Keep this current. When you finish something, move it from **Open** to **Feature log** with one line. Anything dated after the imported log below was added by agents working directly in the repo.
 
 ## Open
+### Bagdex and held items (Tyler)
+- Stage 1 is built on branch `tyler/bagdex-held-items` (held items in battle, Bagdex screen, give and take, saves). The Bagdex button is hidden outside Developer mode until Stage 2.
+- Stage 2: where each item is found in the playthrough (rewards, side quests, wild drops, Laurel Pass). Tyler will decide soon.
+- Stage 3: Victory Summit shop items and prices. Do enemy trainers hold items? Tyler will decide soon.
+- Locked items to unlock later: 10 Strange Coin (needs the Abyssal and Ascendant types), 24 Omega Seed (needs Omega evolution), 43, 53, 60.
+- Art: #51 Forced Recall is withheld (the supplied picture looks like a third-party card). The art file for #26 is named "Predetor Lens" in Drive; the game uses "Predator Lens" from the sheet.
+- Not tested in a real browser yet (see the pull request). Run `npm run build`, `npm run check-teams`, `node game/bagdex_test.mjs`, then try the Bagdex in Developer mode: give every item, give and take, battle with a fruit, release and trade.
 ### Tucker and Tanner
 - Heavyweights quotes: complete, they are in the Tanner and Tucker gym leader and side quest intros.
 - Tanner: needs more brainstorming. Current idea: a rage meter that fills when his Mons are hit by super effective moves and confuses all his Mons if it gets too high. His starter story with Eggyhen is built (see the feature log). Only for a player named exactly Tanner.
@@ -32,6 +39,8 @@ Tyler notes:
 - Tuck/Tan: the gym and side quest intros, Tanner's starter story and Tucker's starter death are built. The Heavyweights quotes are complete. Still open: the rage meter, silly evolutions and uncatchable wild Mons like Tuffy.
 
 ### Ideas mentioned recently
+- Decided (Tyler, 2026-12-21): Android signing key: nothing urgent. Before any wider release, create a new key, keep it out of the repo, store its passwords in GitHub secrets and have the build workflow read them. Players with the old APK would have to uninstall and reinstall.
+- Decided (Tyler, 2026-12-21): no work on Mystery Egg, the Feedback button, data collection or Tanner's rage meter until further notice.
 - Optional: a real VGC-style doubles mode (bring 4 of 6, level 50, species/item clauses) if asked.
 - Optional: let Misty/Electric terrain in side quest areas not block status moves.
 - Player feedback: a Feedback button and a Google Form (spec was written but is not built).
@@ -41,6 +50,7 @@ Tyler notes:
 
 ## Feature log
 ### Since the earlier handoff (newest first)
+- Held items and the Bagdex, Stage 1 (see `docs/ARCHITECTURE.md`, "Held items and the Bagdex"). In review, hidden behind Developer mode.
 - Rainrush Valley added as side quest 16 (Rain, Ace Catcher Finn, Water/Electric Mons, Route 16 pool); Dragon's Den moved to 17 (after Skyquiver, Route 17 pool, Rayne level 62, 80 after the Summit). Saves migrate.
 - Battle Hall no longer blocks teams for legality reasons; only "no Mon" or "a Mon with no moves" blocks.
 - Okla's aide now gives the revived Cryodon whenever the map opens past the Route 6 stage (not only when Route 6 is tapped).

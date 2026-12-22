@@ -4,6 +4,7 @@ import {Dex, Teams} from '@pkmn/sim';
 import {ROUTES, familyOf, FAMILIES} from './regional.js';
 import {LUSTROUS_PICS} from './art.js';
 import {XP, xpForKO, xpNeed} from './progress.js';
+import {simItem} from './items.js';
 
 const dex = Dex.forFormat('gen9nationaldexubers');
 const toID = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -114,6 +115,7 @@ export function setAtLevel(finalSet, level, opts = {}) {
   const it = dex.items.get(item);
   if (!isFinal && it.megaStone) item = '';
   if (isFinal && it.id === 'eviolite' && !sp.nfe) item = 'Leftovers';
+  if (opts.item !== undefined) item = opts.item;   // a held item from the Bagdex
   return {
     name: sp.name, species: sp.name, level, moves, ability, item,
     nature: finalSet.nature || 'Serious', evs: finalSet.evs, ivs: finalSet.ivs, gender: '',
@@ -196,7 +198,7 @@ export function randomMon(level, types = null, trained = false, skip = null, noL
 export function parseSets(text) { return Teams.import(String(text || '').split('\n').filter(l => !l.trim().startsWith('===')).join('\n')) || []; }
 
 // The player's team: [{final, level, frac, tutored}] -> battle sets
-export function playerSets(team) { return team.map(m => setAtLevel(m.final, m.level, {tutored: m.tutored, moves: m.moves, noItem: true})); }
+export function playerSets(team) { return team.map(m => setAtLevel(m.final, m.level, {tutored: m.tutored, moves: m.moves, noItem: true, item: simItem(m.held)})); }
 
 // Starting moves for a team member (used once, then the player owns the move list)
 export function startingMoves(finalSet, level, tutored = []) { return setAtLevel(finalSet, level, {tutored}).moves; }
