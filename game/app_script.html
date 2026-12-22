@@ -948,7 +948,7 @@ function renderControls() {
       const pow = mv.category === 'Status' ? 'Status' : (mv.basePower ? `${mv.basePower} power` : mv.category);
       const pp = m.maxpp ? `${m.pp}/${m.maxpp} PP` : '';
       return `<button class="move" id="move-${i + 1}" data-slot="${i + 1}" style="--t:${TYPE_COLORS[mv.type] || '#999'}" ${m.disabled ? 'disabled' : ''} title="${esc(mv.shortDesc || '')}">
-        <b>${esc(m.move)}</b><small><span>${esc(mv.type)} · ${esc(pow)}</span></small><small>${effTxt || '<span></span>'}<span>${pp}</span></small></button>`;
+        <b${E.isSignature(m.id) ? ' class="sig"' : ''}>${esc(m.move)}</b><small><span>${esc(mv.type)} · ${esc(pow)}</span></small><small>${effTxt || '<span></span>'}<span>${pp}</span></small></button>`;
     }).join('') + '</div>';
   } else {
     html += '<div class="swaps">' + req.side.pokemon.map((p, i) => {
@@ -1045,7 +1045,7 @@ function renderControlsMulti(req) {
         const pow = mv.category === 'Status' ? 'Status' : (mv.basePower ? `${mv.basePower} power` : mv.category);
         const aim = type === 'allAdjacentFoes' ? 'All foes' : type === 'allAdjacent' ? 'Everyone' : '';
         return `<button class="move" data-mm="${i + 1}" style="--t:${TYPE_COLORS[mv.type] || '#999'}" ${m.disabled || !reach ? 'disabled' : ''} title="${esc(mv.shortDesc || '')}">
-          <b>${esc(m.move)}</b><small><span>${esc(mv.type)} · ${esc(pow)}</span></small><small>${aim ? `<span>${aim}</span>` : (reach ? '<span></span>' : '<span>Out of reach</span>')}<span>${m.maxpp ? `${m.pp}/${m.maxpp} PP` : ''}</span></small></button>`;
+          <b${E.isSignature(m.id) ? ' class="sig"' : ''}>${esc(m.move)}</b><small><span>${esc(mv.type)} · ${esc(pow)}</span></small><small>${aim ? `<span>${aim}</span>` : (reach ? '<span></span>' : '<span>Out of reach</span>')}<span>${m.maxpp ? `${m.pp}/${m.maxpp} PP` : ''}</span></small></button>`;
       }).join('') + '</div>';
       if (moves.every(m => m.disabled || (!lockedEntry(m) && E.needsTarget(m.target || E.Dex.moves.get(m.id).target) && !E.targetLocs(battle, real, m.target || E.Dex.moves.get(m.id).target).length)))
         html += '<div class="row"><button class="btn" data-mauto="1">Let the game pick</button></div>';

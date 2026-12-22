@@ -69,6 +69,12 @@ for (const [type, n] of [['doubles', 2], ['triples', 3]]) { // every foe, and a 
   ok(v.fainted, 'fainted'); applyItem(b, 'p1', 'revive', v); if (b.p1.requestState === 'switch') b.choose('p1', 'switch 2');
   ok(v.species.name === 'Venuzoid' && v.baseMoveSlots[0].id === 'splash' && !canOmega(v), 'revived as a normal Venuzoid, with no seed'); ok(fruitWasEaten(v, 24), 'still spent');
 }
+{ // no PP refills for an Omega; everyone else still can
+  const [b, v] = start([VEN()], [LAX('Splash')]); b.makeChoices('move 4 mega', 'move 1'); v.setItem('leppaberry'); b.makeChoices('move 3', 'move 1');
+  ok(v.moveSlots[3].pp === 0 && v.item === 'leppaberry', 'a Leppa Fruit does nothing for an Omega and is not eaten');
+  v.eatItem(true); v.moveSlots.forEach(m => { m.pp = m.maxpp; }); ok(v.moveSlots[3].pp === 0 && v.moveSlots[2].pp === 9, 'nothing can raise its PP');
+  const [c, w] = start([LAX('Splash', {item: 'Leppa Berry'})], [LAX('Splash')]); w.moveSlots[0].pp = 1; c.makeChoices('move 1', 'move 1'); ok(w.moveSlots[0].pp === 10, 'other Mons still get PP back');
+}
 { // Encore does not trap it in an old move
   const [b, v] = start([VEN()], [LAX('Encore')]); b.makeChoices('move 1', 'move 1'); if (v.volatiles.encore) { b.makeChoices('move 3 mega', 'move 1'); ok(b.log.some(l => l.includes("Land's Wrath")), 'Encore'); } else ok(false, 'Encore setup');
 }

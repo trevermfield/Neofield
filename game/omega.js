@@ -32,6 +32,8 @@ const SIGNATURES = {
 };
 for (const [id, m] of Object.entries(SIGNATURES)) dex.data.Moves[id] = {pp: 1, noPPBoosts: true, priority: 0, secondary: null, gen: 9, ...m};
 
+export const isSignature = id => toID(id) in SIGNATURES;
+
 // ---------- the Omega forms ----------
 // key: the Mon's id. stats: hp must stay the same as the normal form.
 export const OMEGA = {
@@ -70,6 +72,15 @@ export function omegaPreview(battle, p) {
   return Object.assign(Object.create(p), {species, types: species.types, ability: toID(o.ability), item: '', storedStats: {...p.storedStats, ...stats}});
 }
 
+// An Omega's PP can only go down: no Leppa Fruit, from anywhere, and no other effect may give any back
+function noRefill(slot) {
+  let pp = slot.pp;
+  return Object.defineProperty(slot, 'pp', {enumerable: true, configurable: true, get: () => pp, set: v => { pp = Math.min(pp, v); }});
+}
+const leppa = dex.data.Items.leppaberry, {onUpdate, onEat} = leppa;
+leppa.onUpdate = function (pokemon) { if (!pokemon.omegaFrom) onUpdate.call(this, pokemon); };   // an Omega does not even eat it
+leppa.onEat = function (pokemon) { if (!pokemon.omegaFrom) onEat.call(this, pokemon); };
+
 export function installOmega(battle) {
   for (const side of battle.sides) {
     const choose = side.chooseMove;
@@ -88,7 +99,7 @@ export function installOmega(battle) {
     const done = evolve.call(this, pokemon);
     if (!done || !o) return done;
     pokemon.omegaFrom = pokemon.baseMoveSlots;
-    pokemon.baseMoveSlots = omegaSlots(o);
+    pokemon.baseMoveSlots = omegaSlots(o).map(noRefill);
     pokemon.moveSlots = pokemon.baseMoveSlots.slice();
     for (const v of ['encore', 'disable', 'choicelock']) pokemon.removeVolatile(v);   // these point at a move it no longer has
     pokemon.item = ''; pokemon.itemState = this.battle.initEffectState({id: '', target: pokemon});
