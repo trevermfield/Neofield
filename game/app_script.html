@@ -390,6 +390,7 @@ async function refresh() {
 // ---------- log playback ----------
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function play() {
+  spendOmegaSeeds();
   const lines = battle.log.slice(logIdx);
   logIdx = battle.log.length;
   const events = translate(lines);
@@ -479,7 +480,7 @@ function translate(lines) {
       }
       case 'detailschange': {
         const species = parts[2].split(',')[0], om = E.omegaForm(species);
-        out.push({before: om ? () => omegaLight(s, species) : null, apply() { view[s].species = species; }});   // the picture changes while the light is at its brightest
+        out.push({before: om ? () => omegaLight(s, species) : null, apply() { if (view[s]) view[s].species = species; }});   // the picture changes while the light is at its brightest; in doubles and triples a fainted Mon has left its spot
         break;
       }
       case 'move': {
@@ -1157,6 +1158,7 @@ let forfeitArmed = false;
 const WILD_FIGHTS = ['route', 'train', 'questWild', 'questGrass', 'trailWild', 'questLegend', 'labWild'];
 $('forfeit').addEventListener('click', async () => {
   if (!battle) return;
+  if (battle.ended && !resultShown) { if (playing) skip = true; refresh(); return; }   // the last turn is still playing: hurry it along, the result comes next
   if (battle.ended) { leaveBattle(); return; }
   if (ctx && ctx.kind === 'adventure' && ctx.fight && WILD_FIGHTS.includes(ctx.fight.type)) { readAdvHP(); saveA(); leaveBattle(); return; }   // flee: no blackout
   if (ctx && ctx.kind === 'adventure' && ctx.fight && (ctx.fight.type === 'e4' || ctx.fight.type === 'champion') && !ctx.forfeitOk) {
@@ -2722,13 +2724,25 @@ function applyAdvHP() {
   });
   E.applyTeamState(battle.p1, state);
 }
+// An Omega Seed is gone the moment it is used, whatever happens next (a loss, fleeing, closing the game), and the Omega form goes into the MonDex
+function spendOmegaSeeds() {
+  if (!battle || !A || !ctx || ctx.kind !== 'adventure' || !ctx.names) return;
+  for (const p of battle.p1.pokemon) {
+    const m = p.omegaSpent && !p.omegaBooked && A.team[ctx.names.indexOf(p.name)];
+    if (!m) continue;
+    p.omegaBooked = true;
+    if (m.held === 24) m.held = 0;
+    const id = toId(p.set.species); (A.dex.omega = A.dex.omega || {})[id] = 1; if (m.lustrous) (A.dex.omegaLus = A.dex.omegaLus || {})[id] = 1;
+    saveA();
+  }
+}
 function readAdvHP() {
+  spendOmegaSeeds();
   for (const p of battle.p1.pokemon) {
     const i = ctx.names.indexOf(p.name);
     if (i >= 0) {
       A.team[i].frac = p.fainted ? 0 : p.hp / p.maxhp;
       if (A.team[i].held && E.fruitWasEaten(p, A.team[i].held)) A.team[i].held = 0;   // fruits and seeds are used up; every other item is still held after the fight
-      if (p.omegaSpent) { const id = toId(p.set.species); (A.dex.omega = A.dex.omega || {})[id] = 1; if (A.team[i].lustrous) (A.dex.omegaLus = A.dex.omegaLus || {})[id] = 1; }   // its Omega form is now in the MonDex
     }
   }
 }
