@@ -85,5 +85,20 @@ for (const [type, n] of [['doubles', 2], ['triples', 3]]) { // every foe, and a 
 { // Encore does not trap it in an old move
   const [b, v] = start([VEN()], [LAX('Encore')]); b.makeChoices('move 1', 'move 1'); if (v.volatiles.encore) { b.makeChoices('move 3 mega', 'move 1'); ok(b.log.some(l => l.includes("Land's Wrath")), 'Encore'); } else ok(false, 'Encore setup');
 }
+{ // Omega Bellowtoise
+  const BEL = o => mon('Bellowtoise', ['Splash'], {item: 'Omega Seed', ability: 'Torrent', ...o});
+  const go = (mv, foe, boosts = {}) => { const [b, v, s] = start([BEL()], [foe]); s.setBoost(boosts); b.choose('p1', `move ${mv} mega`); b.choose('p2', 'move 1'); return {b, v, s, hurt: s.maxhp - s.hp}; };
+  const a = go(4, LAX('Splash')), up = go(4, LAX('Splash'), {def: 6}), down = go(4, LAX('Splash'), {def: -6, atk: 2});
+  ok(a.v.species.name === 'Bellowtoise-Omega' && a.v.types.join() === 'Water,Steel', 'Bellowtoise changes'); ok(a.v.moveSlots[3].pp === 0, 'Missile Monsoon spent');
+  ok(a.hurt > 0 && up.hurt === a.hurt && down.hurt === a.hurt && Object.values(up.s.boosts).every(x => !x), `Missile Monsoon undoes stat changes: ${a.hurt} ${up.hurt} ${down.hurt}`);
+  const f = go(2, LAX('Protect')); ok(f.hurt > 0, 'Hyperspace Fury works, through Protect'); ok(f.v.boosts.def === -1, 'and lowers its own Defense');
+  const [b2, , x] = start([mon('Snorlax', 'Hyperspace Fury')], [LAX('Splash')]); b2.makeChoices('move 1', 'move 1'); ok(x.hp === x.maxhp, 'nobody else may use Hyperspace Fury');
+  for (const n of [1, 3]) ok(go(n, LAX('Splash')).hurt > 0, `Omega Bellowtoise move ${n}`);
+  const g = go(1, LAX('Growl')); g.b.makeChoices('move 1', 'move 1'); ok(g.v.boosts.atk === 0 && g.b.log.some(l => l.includes('Full Metal Body')), 'Full Metal Body stops Growl');
+  const [b3, v3] = start([BEL(), LAX('Splash', {name: 'x'}), LAX('Splash', {name: 'y'})], ['a', 'b', 'c'].map(name => LAX('Splash', {name})), 'triples');
+  ok(b3.choose('p1', 'move 4 mega, move 1, move 1'), 'triples choice'); b3.choose('p2', 'move 1, move 1, move 1'); ok(b3.p2.active.every(p => p.hp < p.maxhp) && b3.p1.active.every(p => p.hp === p.maxhp), 'Missile Monsoon hits every foe and no ally');
+  console.log(`   a normal Missile Monsoon does ${Math.round(a.hurt / a.s.maxhp * 100)}% to a level 100 Snorlax`);
+}
+for (const early of ['Grrtle', 'Roartortle']) { const [, v] = start([mon(early, ['Splash'], {item: 'Omega Seed', ability: 'Torrent'})], [LAX('Splash')]); ok(!canOmega(v) && !v.canMegaEvo, `${early} cannot Omega`); }
 console.log(bad ? `${bad} problem(s)` : 'Omega evolution OK');
 process.exit(bad ? 1 : 0);

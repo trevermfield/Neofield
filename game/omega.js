@@ -13,24 +13,33 @@ const toID = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 export const SEED = 'omegaseed';
 
 // ---------- signature moves: brand-new, 1 PP each ----------
-const SIGNATURES = {
-  powerplantnuke: {
-    num: -9101, name: 'Power Plant Nuke', type: 'Electric', category: 'Special', basePower: 150, accuracy: 100, target: 'allAdjacentFoes',
-    flags: {protect: 1, mirror: 1},
-    hitsEveryFoe: true,   // in triples it also reaches the foe on the far side
-    // undo the target's stat changes first, so raised defenses do not soften the hit (a Substitute shields it)
-    basePowerCallback(pokemon, target, move) {
-      if (target && !target.volatiles['substitute'] && Object.values(target.boosts).some(Boolean)) {
-        target.clearBoosts();
-        this.add('-clearboost', target);
-      }
-      return move.basePower;
-    },
-    desc: "Hits all foes. Each target's stat changes are undone before the damage.",
-    shortDesc: 'Hits all foes and undoes their stat changes first.',
+// Hits every foe, and undoes each one's stat changes first, so raised defenses do not soften the hit (a Substitute shields it)
+const RESET_ALL = {
+  basePower: 150, accuracy: 100, target: 'allAdjacentFoes', flags: {protect: 1, mirror: 1},
+  hitsEveryFoe: true,   // in triples it also reaches the foe on the far side
+  basePowerCallback(pokemon, target, move) {
+    if (target && !target.volatiles['substitute'] && Object.values(target.boosts).some(Boolean)) {
+      target.clearBoosts();
+      this.add('-clearboost', target);
+    }
+    return move.basePower;
   },
+  desc: "Hits all foes. Each target's stat changes are undone before the damage.",
+  shortDesc: 'Hits all foes and undoes their stat changes first.',
+};
+const SIGNATURES = {
+  powerplantnuke: {...RESET_ALL, num: -9101, name: 'Power Plant Nuke', type: 'Electric', category: 'Special'},
+  missilemonsoon: {...RESET_ALL, num: -9102, name: 'Missile Monsoon', type: 'Water', category: 'Physical'},
 };
 for (const [id, m] of Object.entries(SIGNATURES)) dex.data.Moves[id] = {pp: 1, noPPBoosts: true, priority: 0, secondary: null, gen: 9, ...m};
+
+// The simulator lets only one Mon use Hyperspace Fury. An Omega that has it in its set may use it too.
+const fury = dex.data.Moves.hyperspacefury, furyTry = fury.onTry;
+Object.assign(fury, {desc: "Never misses and hits through Protect. Lowers the user's Defense by 1.", shortDesc: "Never misses and hits through Protect. Lowers the user's Defense by 1."});
+fury.onTry = function (source, ...rest) {
+  const o = omegaForm(source.species.name);
+  return o && o.moves.includes('Hyperspace Fury') ? undefined : furyTry.call(this, source, ...rest);
+};
 
 export const isSignature = id => toID(id) in SIGNATURES;
 
@@ -39,6 +48,8 @@ export const isSignature = id => toID(id) in SIGNATURES;
 export const OMEGA = {
   venuzoid: {quote: 'Unrequested Fission Surplus', types: ['Grass', 'Electric'], ability: 'Electromorphosis', abilityText: 'After it is hit by an attack, its next Electric move does double damage.', stats: {hp: 85, atk: 115, def: 110, spa: 120, spd: 105, spe: 96},
     moves: ['Bolt Strike', 'Leaf Storm', "Land's Wrath", 'Power Plant Nuke']},
+  bellowtoise: {quote: 'Weapons are part of my religion', types: ['Water', 'Steel'], ability: 'Full Metal Body', abilityText: 'Other Mons cannot lower its stats.', stats: {hp: 86, atk: 136, def: 127, spa: 106, spd: 96, spe: 80},
+    moves: ['Steam Eruption', 'Hyperspace Fury', 'Flash Cannon', 'Missile Monsoon']},
 };
 const STONE = {};
 for (const [id, o] of Object.entries(OMEGA)) {
