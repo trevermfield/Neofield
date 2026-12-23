@@ -478,8 +478,8 @@ function translate(lines) {
         break;
       }
       case 'detailschange': {
-        const species = parts[2].split(',')[0];
-        out.push({apply() { view[s].species = species; }});
+        const species = parts[2].split(',')[0], om = E.omegaForm(species);
+        out.push({before: om ? () => omegaLight(s, species) : null, apply() { view[s].species = species; }});   // the picture changes while the light is at its brightest
         break;
       }
       case 'move': {
@@ -593,7 +593,7 @@ function translate(lines) {
       }
       case '-mega': {
         const om = parts[3] === 'Omega Seed' && E.hasOmega(parts[2]);
-        if (om) { out.push({text: `${Nm(id)} used its Omega Seed and became <b>${esc(om.label)}</b>!`, cls: 'good'}); break; }
+        if (om) { out.push({text: `${Nm(id)} used its Omega Seed and became <b>${esc(om.label)}</b>!`, cls: 'good', wait: 950}); break; }
         out.push({text: `${Nm(id)} Mega Evolved into <b>Mega ${esc(parts[2])}</b>!`, cls: 'good'}); break;
       }
       case '-clearboost': out.push({text: `${Nm(id)}'s stat changes were undone!`, cls: 'info', apply() { view[s].boosts = {}; }}); break;
@@ -856,6 +856,28 @@ function applyFx(fx) {
   else if (fx.kind === 'act') pulse('fx-act');
   else if (fx.kind === 'faint') el.classList.add('fx-faint');
   else if (fx.kind === 'clear') el.classList.remove('fx-faint');
+}
+
+// One bright flash over the whole screen as a Mon Omega evolves. Resolves at its brightest, so the new form appears out of the light. A single flash, never a flicker.
+async function omegaLight(slot, species) {
+  const cardNow = () => slot.length > 2 ? document.querySelector(`[data-slot="${slot}"]`) : $(slot === ME ? 'myCard' : 'foeCard');
+  const card = cardNow();
+  if (!card || skip || (window.__neoTest && window.__neoTest.fast)) return;
+  const soft = reducedMotion(), el = document.createElement('div');
+  el.className = `omlight${soft ? ' soft' : ''}`;
+  el.style.setProperty('--omc', TYPE_COLORS[E.Dex.species.get(species).types[0]] || '#fff');
+  const place = () => {   // the light stays on the Mon, even when its card moves or grows
+    const now = cardNow(), pic = now && (now.querySelector('.cardart, .mart') || now).getBoundingClientRect();
+    if (pic) { el.style.setProperty('--x', pic.left + pic.width / 2 + 'px'); el.style.setProperty('--y', pic.top + pic.height / 2 + 'px'); }
+    if (el.isConnected) requestAnimationFrame(place);
+  };
+  place();
+  el.innerHTML = '<i class="wash"></i><i class="rays"></i><i class="core"></i><i class="ring"></i><b>Ω</b>';
+  document.body.appendChild(el); requestAnimationFrame(place);
+  card.classList.add('om-in');
+  setTimeout(() => el.remove(), 1000);
+  await sleep(300);
+  card.classList.remove('om-in');
 }
 
 // After playback, correct the view from the true battle state
