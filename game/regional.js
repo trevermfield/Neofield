@@ -339,8 +339,8 @@ export const FAMILIES = [
     moves: [[1, 'Pound'], [1, 'Gust'], [10, 'Confusion'], [20, 'Air Slash'], [30, 'Psychic'], [40, 'Roost'], [50, 'Hurricane'], [60, 'Calm Mind']],
     evoMoves: {},
     final: {ability: 'Serene Grace', item: 'Leftovers', nature: 'Timid', evs: {spa: 252, spe: 252, hp: 4}, moves: ['Air Slash', 'Psychic', 'Calm Mind', 'Roost']}},
-  // ---------- #051: the secret Mon (Prof. Okla's side quest, after the Champion) ----------
-  {key: 'missingno', color: '#8f84d8', catchRate: 10, rare: true,
+  // ---------- #000: the secret Mon (Prof. Okla's side quest, after the Champion) ----------
+  {key: 'missingno', num: 0, color: '#8f84d8', catchRate: 10, rare: true,
     stages: [
       {name: 'Missingno', types: ['???'], stats: S(105, 105, 95, 105, 95, 125), abilities: ['Serene Grace'], h: 3.3, w: 0,
         entry: 'A tower of scrambled blocks that should not exist. It belongs to no type at all, and the world flickers where it walks. Found only by those who beat Prof. Okla.'},
@@ -349,8 +349,8 @@ export const FAMILIES = [
     evoMoves: {},
     final: {ability: 'Serene Grace', item: '', nature: 'Hasty', evs: {atk: 252, spa: 4, spe: 252}, moves: ['Hyper Beam', 'Tri Attack', 'Extreme Speed', 'Swift']}},
   // ---------- the Champion's six (never wild, never in the MonDex) ----------
-  // ---------- Makenna's special Mon: Prof. Okla offers it only to a player named Makenna (see the starter screen) ----------
-  {key: 'eeviil', secret: true, color: '#8d5fd1', catchRate: 0,
+  // ---------- #900-901, "Makenna's Eeviil" and "Makenna's Starreon" in our records (never in the game): Prof. Okla offers it only to a player named Makenna (see the starter screen) ----------
+  {key: 'eeviil', num: 900, secret: true, color: '#8d5fd1', catchRate: 0,
     stages: [
       {name: 'Eeviil', types: ['Dark'], stats: S(80, 80, 80, 80, 80, 80), abilities: ['Fur Coat'], h: .3, w: 6.5,
         entry: 'A little night-fox found by Prof. Okla. A swirl of stars shimmers inside its flaming ears, and it never lets a friend out of its sight.'},
@@ -362,8 +362,8 @@ export const FAMILIES = [
     evoMoves: {'Starreon': ['Night Blade']},
     final: {ability: 'Beads of Ruin', item: 'Life Orb', nature: 'Hasty', evs: {spa: 252, spe: 252, hp: 4}, moves: ['Night Blade', 'Thunderbeam', 'Shooting Star', 'Lightning Storm']}},
 
-  // ---------- Anna's special Mon: Prof. Okla gives her a Mystery Egg after her starter (see the starter screen) ----------
-  {key: 'mystegg', secret: true, secretNote: 'Prof. Okla gives it to one very special trainer along with her starter. It starts out as an egg and hatches at level 5.', color: '#d9c9a3', catchRate: 0,
+  // ---------- #902-904, "Anna's Mystery Egg", "Anna's Yoshling" and "Anna's Yoshin" in our records (never in the game): Prof. Okla gives her a Mystery Egg after her starter (see the starter screen) ----------
+  {key: 'mystegg', num: 902, secret: true, secretNote: 'Prof. Okla gives it to one very special trainer along with her starter. It starts out as an egg and hatches at level 5.', color: '#d9c9a3', catchRate: 0,
     stages: [
       {name: 'Mystery Egg', types: ['Normal'], stats: S(35, 35, 35, 35, 35, 35), abilities: ['Scrappy'], h: .4, w: 1.2,
         entry: 'Nobody knows what is inside. It wobbles when it hears a friendly voice, and it is warm to hold.'},
@@ -377,31 +377,31 @@ export const FAMILIES = [
     evoMoves: {},
     final: {ability: 'Scrappy', item: 'Leftovers', nature: 'Adamant', evs: {hp: 252, atk: 252, spe: 4}, moves: ['Shell Smash', 'Egg Bomb', 'Power Of The One Ring', 'Soft-Boiled']}},
 
-  {key: 'chemo', boss: true, rare: true, color: '#8bd42a', catchRate: 0,
+  {key: 'chemo', num: 905, boss: true, rare: true, color: '#8bd42a', catchRate: 0,
     stages: [{name: 'Chemo', types: ['Poison', 'Steel'], stats: S(100, 110, 120, 80, 100, 60), abilities: ['Corrosion'], h: 2.0, w: 80, entry: 'A skeleton in a tattered hospital gown, pushing an IV stand full of glowing green poison.'}],
     moves: [[1, 'Poison Sting'], [30, 'Iron Head'], [50, 'Gunk Shot'], [60, 'Toxic']], evoMoves: {},
     final: {ability: 'Corrosion', item: '', nature: 'Impish', evs: {hp: 252, def: 252, atk: 4}, moves: ['Gunk Shot', 'Iron Head', 'Toxic', 'Recover']}},
-  {key: 'weariness', boss: true, rare: true, color: '#6b6fa8', catchRate: 0,
+  {key: 'weariness', num: 906, boss: true, rare: true, color: '#6b6fa8', catchRate: 0,
     stages: [{name: 'Weariness', types: ['Normal', 'Dark'], stats: S(140, 120, 90, 50, 90, 40), abilities: ['Thick Fat'], h: 1.4, w: 300, entry: 'A huge sloth that is always half asleep. Faint ghosts drift off its heavy fur.'}],
     moves: [[1, 'Tackle'], [30, 'Crunch'], [50, 'Body Slam'], [60, 'Yawn']], evoMoves: {},
     final: {ability: 'Thick Fat', item: '', nature: 'Adamant', evs: {hp: 252, atk: 252, spd: 4}, moves: ['Yawn', 'Body Slam', 'Crunch', 'Slack Off']}},
-  {key: 'fear', boss: true, rare: true, color: '#7a4fd6', catchRate: 0,
+  {key: 'fear', num: 907, boss: true, rare: true, color: '#7a4fd6', catchRate: 0,
     stages: [{name: 'Fear', types: ['Ghost', 'Psychic'], stats: S(80, 60, 75, 130, 105, 110), abilities: ['Pressure'], h: 2.2, w: 1, entry: 'A tall shadow with huge claws, wrapped in screaming faces.'}],
     moves: [[1, 'Astonish'], [30, 'Shadow Ball'], [50, 'Psychic'], [60, 'Nasty Plot']], evoMoves: {},
     final: {ability: 'Pressure', item: '', nature: 'Timid', evs: {spa: 252, spe: 252, hp: 4}, moves: ['Shadow Ball', 'Psychic', 'Nasty Plot', 'Dark Pulse']}},
-  {key: 'death', boss: true, rare: true, color: '#9aa0ad', catchRate: 0,
+  {key: 'death', num: 908, boss: true, rare: true, color: '#9aa0ad', catchRate: 0,
     stages: [{name: 'Death', types: ['Ghost', 'Dark'], stats: S(85, 125, 105, 60, 110, 85), abilities: ['Cursed Body'], h: 2.4, w: 1, entry: 'A hooded figure in a bird-skull mask that drifts without feet. Its lantern burns pale, and it never hurries, because it never has to.'}],
     moves: [[1, 'Astonish'], [30, 'Shadow Sneak'], [45, 'Phantom Force'], [55, 'Knock Off'], [60, 'Swords Dance']], evoMoves: {},
     final: {ability: 'Cursed Body', item: '', nature: 'Adamant', evs: {hp: 252, atk: 252, spd: 4}, moves: ['Swords Dance', 'Phantom Force', 'Knock Off', 'Shadow Sneak']}},
-  {key: 'pain', boss: true, rare: true, color: '#d6283a', catchRate: 0,
+  {key: 'pain', num: 909, boss: true, rare: true, color: '#d6283a', catchRate: 0,
     stages: [{name: 'Pain', types: ['Rock', 'Fighting'], stats: S(85, 140, 100, 60, 70, 105), abilities: ['Sturdy'], h: 1.8, w: 400, entry: 'A wolf made of jagged red crystal. Every step cracks the ground.'}],
     moves: [[1, 'Rock Throw'], [30, 'Stone Edge'], [50, 'Close Combat'], [60, 'Swords Dance']], evoMoves: {},
     final: {ability: 'Sturdy', item: '', nature: 'Jolly', evs: {atk: 252, spe: 252, hp: 4}, moves: ['Swords Dance', 'Close Combat', 'Stone Edge', 'Earthquake']}},
-  {key: 'loneliness', boss: true, rare: true, color: '#7fb6e8', catchRate: 0,
+  {key: 'loneliness', num: 910, boss: true, rare: true, color: '#7fb6e8', catchRate: 0,
     stages: [{name: 'Loneliness', types: ['Ice', 'Psychic'], stats: S(95, 55, 110, 125, 115, 70), abilities: ['Snow Cloak'], h: 1.2, w: 30, entry: 'A lonely child curled up inside a sphere of ice, circled by pale ghosts.'}],
     moves: [[1, 'Icy Wind'], [30, 'Psychic'], [50, 'Freeze-Dry'], [60, 'Calm Mind']], evoMoves: {},
     final: {ability: 'Snow Cloak', item: '', nature: 'Calm', evs: {hp: 252, spa: 252, spd: 4}, moves: ['Freeze-Dry', 'Psychic', 'Calm Mind', 'Recover']}},
-  {key: 'uncertainty', boss: true, rare: true, color: '#4a2a5a', catchRate: 0,
+  {key: 'uncertainty', num: 911, boss: true, rare: true, color: '#4a2a5a', catchRate: 0,
     stages: [{name: 'Uncertainty', types: ['Dragon', 'Dark'], stats: S(95, 110, 95, 115, 95, 90), abilities: ['Regenerator'], h: 3.0, w: 250, entry: 'Seven heads of black scale and violet flame. Cut one off and it grows back, stronger than before.'}],
     moves: [[1, 'Bite'], [30, 'Dragon Pulse'], [50, 'Dark Pulse'], [60, 'Draco Meteor']], evoMoves: {},
     final: {ability: 'Regenerator', item: '', nature: 'Naive', evs: {atk: 128, spa: 128, spe: 252}, moves: ['Draco Meteor', 'Dark Pulse', 'Flamethrower', 'Recover']}},
@@ -517,13 +517,15 @@ copyMove('poweroftheonering', 'zenheadbutt', 'Power Of The One Ring', -9006);
 for (const id of ['dizzypunch', 'eggbomb', 'bounce', 'stomp', 'lick']) if (dex.data.Moves[id]) delete dex.data.Moves[id].isNonstandard;   // Anna's Mon uses older moves
 
 // ---------- inject into the simulator ----------
+// Regular Mons count up from #001 in the order of FAMILIES, skipping families with their own `num` (the first stage's number).
+// #051-100 are kept free for the expansion. Special Mons use #000 (Missingno) and #900 and up.
 let num = 1;
 export const SPECIES = []; // flat list in dex order
 export const BOSS_SPECIES = []; // the Champion's six: battle-only, kept out of the MonDex
 for (const fam of FAMILIES) {
   fam.stages.forEach((st, i) => {
     const id = toID(st.name);
-    st.id = id; st.num = num++; st.family = fam.key; st.stage = i;
+    st.id = id; st.num = fam.num === undefined ? num++ : fam.num + i; st.family = fam.key; st.stage = i;
     st.cat = CATEGORY[st.name] ? `The ${CATEGORY[st.name]} Mon` : '';
     const abil = {0: st.abilities[0]}; if (st.abilities[1]) abil.H = st.abilities[1];
     dex.data.Pokedex[id] = {
