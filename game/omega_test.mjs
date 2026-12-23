@@ -16,7 +16,7 @@ function start(a, b, type = 'singles', seed = [1, 2, 3, 4]) {
 for (const [id, o] of Object.entries(OMEGA)) {
   const n = Dex.species.get(id), w = Dex.species.get(o.name), sum = s => Object.values(s.baseStats).reduce((a, b) => a + b, 0);
   ok(w.exists && w.baseSpecies === n.name, `${o.name} exists`); ok(w.baseStats.hp === n.baseStats.hp, `${o.name}: HP must not change`);
-  ok(sum(w) - sum(n) === 100, `${o.name}: +${sum(w) - sum(n)} stats, should be +100`);
+  ok(sum(w) - sum(n) === (o.bonus || 100), `${o.name}: +${sum(w) - sum(n)} stats, should be +${o.bonus || 100}`);
   ok(Dex.abilities.get(o.ability).exists, `${o.name}: ability`); for (const f of ['', 'lustrous/']) ok(fs.existsSync(new URL(`../www/mons/${f}${o.id}.png`, import.meta.url)), `${o.name}: ${f || 'normal'} picture`); ok(!!o.quote, `${o.name}: MonDex quote`); ok(o.moves.length === 4, `${o.name}: four moves`);
   for (const m of o.moves) ok(Dex.moves.get(m).exists, `${o.name}: ${m}`);
   ok(Dex.moves.get(o.moves[3]).pp === 1, `${o.name}: the signature move has 1 PP`);
@@ -115,6 +115,21 @@ for (const [type, n] of [['doubles', 2], ['triples', 3]]) { // every foe, and a 
   ok(b3.choose('p1', 'move 4 mega, move 1, move 1'), 'triples choice'); b3.choose('p2', 'move 1, move 1, move 1'); ok(b3.p2.active.every(p => p.hp < p.maxhp) && b3.p1.active.every(p => p.hp === p.maxhp), 'White-Flame Diamond-Claw hits every foe and no ally');
   console.log(`   a normal White-Flame Diamond-Claw does ${Math.round(a.hurt / a.s.maxhp * 100)}% to a level 100 Snorlax`);
 }
-for (const early of ['Shardmander', 'Shardmeleon', 'Grrtle', 'Roartortle']) { const [, v] = start([mon(early, ['Splash'], {item: 'Omega Seed', ability: 'Torrent'})], [LAX('Splash')]); ok(!canOmega(v) && !v.canMegaEvo, `${early} cannot Omega`); }
+{ // Omega Wyrmega
+  const WYR = o => mon('Wyrmega', ['Splash'], {item: 'Omega Seed', ability: 'Moxie', ...o});
+  const go = (mv, foe, prep) => { const [b, v, s] = start([WYR()], [foe, LAX('Splash', {name: 'B'})]); if (prep) prep(b, v, s); b.choose('p1', `move ${mv} mega`); b.choose('p2', 'move 1'); return {b, v, s, hurt: s.maxhp - s.hp}; };
+  const BUG = 'Aggron';   // resists Bug, so it survives
+  const a = go(4, mon(BUG, 'Splash')); ok(a.v.species.name === 'Wyrmega-Omega' && a.v.ability === 'beastboost', 'Wyrmega changes');
+  ok(a.hurt > 0 && a.s.boosts.spe === -3 && a.v.moveSlots[3].pp === 0, 'Mega Mandible Munch: damage, Speed -3, spent');
+  for (const g of ['Protect', 'Detect', "King's Shield", 'Spiky Shield', 'Baneful Bunker', 'Silk Trap', 'Obstruct', 'Burning Bulwark', 'Wide Guard', 'Quick Guard']) {
+    const x = go(4, mon(BUG, g)); ok(x.hurt > 0 && x.s.boosts.spe === -3, `Mega Mandible Munch breaks ${g}`); ok(x.v.hp === x.v.maxhp && !x.v.status && !Object.values(x.v.boosts).some(Boolean), `${g} does not punish it`);
+  }
+  ok(go(1, mon(BUG, 'Protect')).hurt === 0, 'its other moves are still stopped by Protect');
+  const d = go(1, mon(BUG, 'Splash')); ok(d.hurt > 0 && d.v.boosts.def === -1 && d.v.boosts.spd === -1, 'Dragon Ascent lowers its own Defense and Sp. Def');
+  for (const n of [2, 3]) { const x = go(n, mon(BUG, 'Splash'), (b, v) => v.setBoost({accuracy: 6})); ok(x.hurt > 0 && !!x.v.volatiles.mustrecharge, `move ${n} hits, then it must rest`); }
+  const k = go(1, LAX('Splash'), (b, v, s) => { s.hp = 1; }); ok(k.s.fainted && k.v.boosts.spe === 1 && !k.v.boosts.atk, 'Beast Boost raises its highest stat, Speed');
+  const n = go(4, LAX('Splash')); console.log(`   Mega Mandible Munch does ${Math.round(n.hurt / n.s.maxhp * 100)}% to a level 100 Snorlax`);
+}
+for (const early of ['Wyrmie', 'Wyrmpod', 'Shardmander', 'Shardmeleon', 'Grrtle', 'Roartortle']) { const [, v] = start([mon(early, ['Splash'], {item: 'Omega Seed', ability: 'Torrent'})], [LAX('Splash')]); ok(!canOmega(v) && !v.canMegaEvo, `${early} cannot Omega`); }
 console.log(bad ? `${bad} problem(s)` : 'Omega evolution OK');
 process.exit(bad ? 1 : 0);

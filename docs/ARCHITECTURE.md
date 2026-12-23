@@ -73,6 +73,6 @@ One object per save slot. Notable fields: `team`, `box` (the Farm), `dex`, `pos`
 ## Omega evolution
 - `game/omega.js` holds everything: the `OMEGA` table (types, ability, stats, four moves), the signature moves (`SIGNATURES`), and the battle rules (`installOmega`, called by `createBattle`).
 - The Omega Seed is a mega stone to the simulator, so its Mega rules decide who may change and when. The choice is `move N mega`, where N counts the Omega moves.
-- A form is `<Name>-Omega` with id `<id>omega` and its pictures at `www/mons/<id>omega.png` and `www/mons/lustrous/<id>omega.png` (used when the Mon that spent the seed is Lustrous). HP must match the normal form; the total must be +100.
+- A form is `<Name>-Omega` with id `<id>omega` and its pictures at `www/mons/<id>omega.png` and `www/mons/lustrous/<id>omega.png` (used when the Mon that spent the seed is Lustrous). HP must match the normal form; the total must be +100, or the entry's `bonus` (Wyrmega: 50).
 - To add one: add it to `OMEGA`, its signature move to `SIGNATURES`, and its picture, then run `node game/omega_test.mjs`. A signature with a new kind of effect needs its own checks there.
 - The move buttons switch with `omegaOn()` in `renderControls` and `renderControlsMulti`. The tick belongs to one battle, turn and Mon.

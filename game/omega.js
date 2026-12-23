@@ -32,6 +32,14 @@ const SIGNATURES = {
   powerplantnuke: {...RESET_ALL, num: -9101, name: 'Power Plant Nuke', type: 'Electric', category: 'Special'},
   whiteflamediamondclaw: {...RESET_ALL, num: -9103, name: 'White-Flame Diamond-Claw', type: 'Fire', category: 'Physical'},
   missilemonsoon: {...RESET_ALL, num: -9102, name: 'Missile Monsoon', type: 'Water', category: 'Physical'},
+  megamandiblemunch: {
+    num: -9104, name: 'Mega Mandible Munch', type: 'Bug', category: 'Physical', basePower: 180, accuracy: 100, target: 'normal',
+    flags: {contact: 1, mirror: 1, bite: 1},   // no `protect` flag, and breaksProtect: every Protect-like move is broken, Wide Guard and the like included
+    breaksProtect: true,
+    secondary: {chance: 100, boosts: {spe: -3}},
+    desc: "Breaks through Protect and every move like it. Lowers the target's Speed by 3.",
+    shortDesc: "Breaks through every protection. Lowers the target's Speed by 3.",
+  },
 };
 for (const [id, m] of Object.entries(SIGNATURES)) dex.data.Moves[id] = {pp: 1, noPPBoosts: true, priority: 0, secondary: null, gen: 9, ...m};
 
@@ -54,6 +62,9 @@ export const OMEGA = {
     moves: ['Magma Storm', 'Light of Ruin', 'Dragon Rush', 'White-Flame Diamond-Claw']},
   bellowtoise: {quote: 'Weapons are part of my religion', types: ['Water', 'Steel'], ability: 'Full Metal Body', abilityText: 'Other Mons cannot lower its stats.', stats: {hp: 86, atk: 136, def: 127, spa: 106, spd: 96, spe: 80},
     moves: ['Steam Eruption', 'Hyperspace Fury', 'Flash Cannon', 'Missile Monsoon']},
+  // bonus: Wyrmega already totals 600, so its Omega gets +50 instead of +100, all in Speed (Tyler)
+  wyrmega: {quote: 'The ancient serpent, who is called The Devil', types: ['Bug', 'Dragon'], ability: 'Beast Boost', abilityText: 'Each time it knocks out a Mon, its highest stat goes up by 1.', bonus: 50, stats: {hp: 91, atk: 134, def: 95, spa: 80, spd: 90, spe: 160},
+    moves: ['Dragon Ascent', 'Roar of Time', 'Hyper Beam', 'Mega Mandible Munch']},
 };
 const STONE = {};
 for (const [id, o] of Object.entries(OMEGA)) {
