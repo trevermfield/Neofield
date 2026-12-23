@@ -5847,7 +5847,7 @@ function poolMatches() {
   const q = bf.q.trim().toLowerCase().replace(/^#/, '');
   return E.speciesPool().filter(s => (bf.src === 'all' || (bf.src === 'neo') === s.neo) && (!bf.final || s.final)
     && bf.types.every(t => s.types.includes(t))
-    && (!q || s.name.toLowerCase().includes(q) || String(s.num) === q.replace(/^0+/, '')));
+    && (!q || s.name.toLowerCase().includes(q) || (/^\d+$/.test(q) && s.num === +q)));
 }
 function renderResults() {
   if (!$('btResults')) return;

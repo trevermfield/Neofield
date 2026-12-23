@@ -3,6 +3,8 @@
 ## World
 - 17 towns and gyms, routes 1 to 17, then the Victory Summit (Elite Four of four, then the Champion). Laurel Pass is a legendary area with 6 sites and 5 trainers. Glitch Shore is the final bonus side quest.
 - 50 regular Neofield Mons (families in `game/regional.js`) plus special Mons: legendaries, bosses (Chemo etc.), glitch Mons (MissingNo and its pals), the Mystery Egg line (Anna only), Eeviil/Starreon (Makenna only). Every Mon has a Lustrous (shiny) picture in `www/mons/lustrous/` for the regular 50.
+- Numbers (Tyler, December 22, 2026): #001-050 are the regular Mons and #051-100 are reserved for the expansion. Special Mons: #000 Missingno, #900 Eeviil, #901 Starreon, #902 Mystery Egg, #903 Yoshling, #904 Yoshin, #905 Chemo, #906 Weariness, #907 Fear, #908 Death, #909 Pain, #910 Loneliness, #911 Uncertainty.
+- Names in our records only, never in the game: #900-901 are "Makenna's Eeviil" and "Makenna's Starreon"; #902-904 are "Anna's Mystery Egg", "Anna's Yoshling" and "Anna's Yoshin". Tyler plans a new Eeviil and Starreon that everyone can catch. The simulator and saves find Mons by name, so the new pair needs its own internal ids and must not take over `eeviil` and `starreon`, which Makenna's save uses.
 - "Who's that Mon?" splash lists only the 50 regular Mons.
 - "Prof." is used everywhere, never "Professor".
 
