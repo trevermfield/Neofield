@@ -143,6 +143,23 @@ for (const [type, n] of [['doubles', 2], ['triples', 3]]) { // every foe, and a 
   }
   const n = go(4, LAX('Splash')); console.log(`   Mega Mandible Munch does ${Math.round(n.hurt / n.s.maxhp * 100)}% to a level 100 Snorlax`);
 }
-for (const early of ['Wyrmie', 'Wyrmpod', 'Shardmander', 'Shardmeleon', 'Grrtle', 'Roartortle']) { const [, v] = start([mon(early, ['Splash'], {item: 'Omega Seed', ability: 'Torrent'})], [LAX('Splash')]); ok(!canOmega(v) && !v.canMegaEvo, `${early} cannot Omega`); }
+{ // Omega Bonpyre
+  const BON = o => mon('Bonpyre', ['Splash'], {item: 'Omega Seed', ability: 'Flash Fire', ...o});
+  const go = (mv, foe, seed, prep) => { const [b, v, s] = start([BON()], [foe], 'singles', [seed || 1, 2, 3, 4]); if (prep) prep(v, s); b.choose('p1', `move ${mv} mega`); b.choose('p2', 'move 1'); return {b, v, s, hurt: s.maxhp - s.hp}; };
+  const a = go(4, LAX('Splash')); ok(a.v.species.name === 'Bonpyre-Omega' && a.v.ability === 'overgrow' && a.v.types.join() === 'Fire,Grass', 'Bonpyre changes'); ok(a.hurt > 0 && a.v.moveSlots[3].pp === 0, 'Smoke Suffocation: damage, spent');
+  const n = {brn: 0, psn: 0, '': 0}; for (let i = 1; i <= 200; i++) n[go(4, LAX('Splash'), i).s.status]++;
+  ok(n[''] === 0 && n.brn + n.psn === 200 && n.brn > 70 && n.psn > 70, `always one of the two, about half each: ${JSON.stringify(n)}`);
+  const kinds = new Set(); for (let i = 1; i <= 12; i++) { // each foe gets its own flip
+    const [b] = start([BON(), LAX('Splash', {name: 'x'}), LAX('Splash', {name: 'y'})], ['a', 'b', 'c'].map(name => LAX('Splash', {name})), 'triples', [i, 5, 6, 7]);
+    ok(b.choose('p1', 'move 4 mega, move 1, move 1'), 'triples choice'); b.choose('p2', 'move 1, move 1, move 1');
+    ok(b.p2.active.every(p => p.hp < p.maxhp && p.status) && b.p1.active.every(p => p.hp === p.maxhp && !p.status), 'Smoke Suffocation hits every foe and no ally'); kinds.add(new Set(b.p2.active.map(p => p.status)).size);
+  }
+  ok(kinds.has(2), 'foes can get different ones');
+  const st = go(4, mon('Aggron', 'Splash')); ok(!st.hurt && !st.s.status, 'Steel types are immune'); ok(go(4, LAX('Protect')).hurt === 0, 'Protect blocks it');
+  const f = go(1, LAX('Splash')); ok(f.hurt > 0 && !!f.v.volatiles.lockedmove, 'Raging Fury hits and keeps going'); ok(go(2, LAX('Splash')).hurt > 0, 'Fiery Wrath');
+  const seedy = low => go(3, LAX('Splash'), 1, v => { v.setBoost({accuracy: 6}); if (low) v.hp = Math.floor(v.maxhp / 3); }).hurt; const [hi, lo] = [seedy(), seedy(true)]; ok(hi > 0 && lo > hi * 1.4, `Overgrow at low HP: Seed Flare ${lo} against ${hi}`);
+  console.log(`   Smoke Suffocation does ${Math.round(a.hurt / a.s.maxhp * 100)}% to a level 100 Snorlax, status damage included`);
+}
+for (const early of ['Campyre', 'Wyrmie', 'Wyrmpod', 'Shardmander', 'Shardmeleon', 'Grrtle', 'Roartortle']) { const [, v] = start([mon(early, ['Splash'], {item: 'Omega Seed', ability: 'Torrent'})], [LAX('Splash')]); ok(!canOmega(v) && !v.canMegaEvo, `${early} cannot Omega`); }
 console.log(bad ? `${bad} problem(s)` : 'Omega evolution OK');
 process.exit(bad ? 1 : 0);

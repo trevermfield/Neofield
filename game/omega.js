@@ -32,6 +32,14 @@ const SIGNATURES = {
   powerplantnuke: {...RESET_ALL, num: -9101, name: 'Power Plant Nuke', type: 'Electric', category: 'Special'},
   whiteflamediamondclaw: {...RESET_ALL, num: -9103, name: 'White-Flame Diamond-Claw', type: 'Fire', category: 'Physical'},
   missilemonsoon: {...RESET_ALL, num: -9102, name: 'Missile Monsoon', type: 'Water', category: 'Physical'},
+  smokesuffocation: {
+    num: -9105, name: 'Smoke Suffocation', type: 'Poison', category: 'Physical', basePower: 95, accuracy: 100, target: 'allAdjacentFoes',
+    flags: {protect: 1, mirror: 1}, hitsEveryFoe: true,
+    // a coin flip for each foe: burned or poisoned (a foe immune to the one it lands on gets nothing)
+    secondary: {chance: 100, onHit(target, source) { target.trySetStatus(this.randomChance(1, 2) ? 'brn' : 'psn', source); }},
+    desc: 'Hits all foes. Each one is either burned or poisoned, with a 50% chance of each.',
+    shortDesc: 'Hits all foes. Each is burned (50%) or poisoned (50%).',
+  },
   megamandiblemunch: {
     num: -9104, name: 'Mega Mandible Munch', type: 'Bug', category: 'Physical', basePower: 180, accuracy: 100, target: 'normal',
     flags: {contact: 1, mirror: 1, bite: 1},   // no `protect` flag, and breaksProtect: every Protect-like move is broken, Wide Guard and the like included
@@ -78,6 +86,8 @@ export const OMEGA = {
     moves: ['Magma Storm', 'Light of Ruin', 'Dragon Rush', 'White-Flame Diamond-Claw']},
   bellowtoise: {quote: 'Weapons are part of my religion', types: ['Water', 'Steel'], ability: 'Full Metal Body', abilityText: 'Other Mons cannot lower its stats.', stats: {hp: 86, atk: 136, def: 127, spa: 106, spd: 96, spe: 80},
     moves: ['Steam Eruption', 'Hyperspace Fury', 'Flash Cannon', 'Missile Monsoon']},
+  bonpyre: {quote: 'The brightest flame casts the darkest shadow', types: ['Fire', 'Grass'], ability: 'Overgrow', abilityText: 'At a third of its HP or less, its Grass moves do 50% more damage.', stats: {hp: 85, atk: 130, def: 90, spa: 130, spd: 95, spe: 85},
+    moves: ['Raging Fury', 'Fiery Wrath', 'Seed Flare', 'Smoke Suffocation']},
   // bonus: Wyrmega already totals 600, so its Omega gets +50 instead of +100: Sp. Atk +20, Sp. Def +10, Speed +20 (Tyler)
   wyrmega: {quote: 'The ancient serpent, who is called The Devil', types: ['Bug', 'Dragon'], ability: 'Beast Boost', abilityText: 'Each time it knocks out a Mon, its Attack goes up by 1.', bonus: 50, stats: {hp: 91, atk: 134, def: 95, spa: 100, spd: 100, spe: 130},
     moves: ['Dragon Ascent', 'Roar of Time', 'Hyper Beam', 'Mega Mandible Munch']},
