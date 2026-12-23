@@ -40,6 +40,12 @@ for (const [id, o] of Object.entries(OMEGA)) {
   if (b.p2.requestState === 'switch') b.choose('p2', 'default');
   ok(!b.choose('p1', 'move 4'), 'the signature cannot be used twice');
 }
+for (const early of ['Bulbazoid', 'Ivyzoid']) for (const level of [5, 100]) { // only the final stage can Omega evolve, whatever the level
+  const [b, v] = start([mon(early, ['Splash'], {item: 'Omega Seed', ability: 'Overgrow', level})], [LAX('Splash')]);
+  ok(!canOmega(v) && !v.canMegaEvo, `${early} level ${level} gets no Omega box`); ok(!b.choose('p1', 'move 1 mega'), `${early} level ${level} cannot be forced to Omega`);
+  b.choose('p1', 'move 1'); b.choose('p2', 'move 1');
+  ok(v.species.name === early && v.item === 'omegaseed' && !fruitWasEaten(v, 24), `${early} level ${level} keeps its form and its seed`);
+}
 { // without ticking the box nothing changes; the Knocked-off rule; another Mon with a seed
   const [b, v] = start([VEN()], [LAX('Knock Off')]); b.makeChoices('move 1', 'move 1');
   ok(v.species.name === 'Venuzoid' && v.item === 'omegaseed' && !fruitWasEaten(v, 24), 'an unused seed is kept, and cannot be knocked off');
