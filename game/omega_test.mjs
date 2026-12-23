@@ -99,6 +99,22 @@ for (const [type, n] of [['doubles', 2], ['triples', 3]]) { // every foe, and a 
   ok(b3.choose('p1', 'move 4 mega, move 1, move 1'), 'triples choice'); b3.choose('p2', 'move 1, move 1, move 1'); ok(b3.p2.active.every(p => p.hp < p.maxhp) && b3.p1.active.every(p => p.hp === p.maxhp), 'Missile Monsoon hits every foe and no ally');
   console.log(`   a normal Missile Monsoon does ${Math.round(a.hurt / a.s.maxhp * 100)}% to a level 100 Snorlax`);
 }
-for (const early of ['Grrtle', 'Roartortle']) { const [, v] = start([mon(early, ['Splash'], {item: 'Omega Seed', ability: 'Torrent'})], [LAX('Splash')]); ok(!canOmega(v) && !v.canMegaEvo, `${early} cannot Omega`); }
+{ // Omega Shardizar
+  const SHA = o => mon('Shardizar', ['Splash'], {item: 'Omega Seed', ability: 'Blaze', ...o});
+  const go = (mv, foe, boosts = {}) => { const [b, v, s] = start([SHA()], [foe]); s.setBoost(boosts); b.choose('p1', `move ${mv} mega`); b.choose('p2', 'move 1'); return {b, v, s, hurt: s.maxhp - s.hp}; };
+  const a = go(4, LAX('Splash')), up = go(4, LAX('Splash'), {def: 6}), down = go(4, LAX('Splash'), {def: -6, atk: 2});
+  ok(a.v.species.name === 'Shardizar-Omega' && a.v.types.join() === 'Fire,Dragon', 'Shardizar changes'); ok(a.v.moveSlots[3].pp === 0, 'White-Flame Diamond-Claw spent');
+  ok(a.hurt > 0 && up.hurt === a.hurt && down.hurt === a.hurt && Object.values(up.s.boosts).every(x => !x), `White-Flame Diamond-Claw undoes stat changes: ${a.hurt} ${up.hurt} ${down.hurt}`);
+  for (const [n, name] of [[1, 'Magma Storm'], [2, 'Light of Ruin'], [3, 'Dragon Rush']]) { // these can miss, so set accuracy up
+    const [b, v, s] = start([SHA()], [LAX('Splash')]); v.setBoost({accuracy: 6}); b.choose('p1', `move ${n} mega`); b.choose('p2', 'move 1'); ok(s.hp < s.maxhp, `Omega Shardizar: ${name}`);
+    if (n === 1) ok(!!s.volatiles.partiallytrapped, 'Magma Storm traps'); if (n === 2) ok(v.hp < v.maxhp, 'Light of Ruin has recoil');
+  }
+  const slam = ability => { const [b, v] = start([SHA()], [LAX(['Splash', 'Earthquake'])]); b.choose('p1', 'move 4 mega'); b.choose('p2', 'move 1'); if (ability) v.setAbility(ability); const s = b.p2.active[0]; s.hp = s.maxhp; const hp = v.hp; b.choose('p1', 'move 1'); b.choose('p2', 'move 2'); return hp - v.hp; };
+  const [armor, none] = [slam(), slam('Blaze')]; ok(armor > 0 && armor < none && armor > none * 0.65, `Prism Armor softens a super effective hit: ${armor} against ${none}`);
+  const [b3] = start([SHA(), LAX('Splash', {name: 'x'}), LAX('Splash', {name: 'y'})], ['a', 'b', 'c'].map(name => LAX('Splash', {name})), 'triples');
+  ok(b3.choose('p1', 'move 4 mega, move 1, move 1'), 'triples choice'); b3.choose('p2', 'move 1, move 1, move 1'); ok(b3.p2.active.every(p => p.hp < p.maxhp) && b3.p1.active.every(p => p.hp === p.maxhp), 'White-Flame Diamond-Claw hits every foe and no ally');
+  console.log(`   a normal White-Flame Diamond-Claw does ${Math.round(a.hurt / a.s.maxhp * 100)}% to a level 100 Snorlax`);
+}
+for (const early of ['Shardmander', 'Shardmeleon', 'Grrtle', 'Roartortle']) { const [, v] = start([mon(early, ['Splash'], {item: 'Omega Seed', ability: 'Torrent'})], [LAX('Splash')]); ok(!canOmega(v) && !v.canMegaEvo, `${early} cannot Omega`); }
 console.log(bad ? `${bad} problem(s)` : 'Omega evolution OK');
 process.exit(bad ? 1 : 0);

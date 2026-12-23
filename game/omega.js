@@ -14,6 +14,7 @@ export const SEED = 'omegaseed';
 
 // ---------- signature moves: brand-new, 1 PP each ----------
 // Hits every foe, and undoes each one's stat changes first, so raised defenses do not soften the hit (a Substitute shields it)
+// The three starter Omegas share this effect on purpose, each in its own type.
 const RESET_ALL = {
   basePower: 150, accuracy: 100, target: 'allAdjacentFoes', flags: {protect: 1, mirror: 1},
   hitsEveryFoe: true,   // in triples it also reaches the foe on the far side
@@ -29,6 +30,7 @@ const RESET_ALL = {
 };
 const SIGNATURES = {
   powerplantnuke: {...RESET_ALL, num: -9101, name: 'Power Plant Nuke', type: 'Electric', category: 'Special'},
+  whiteflamediamondclaw: {...RESET_ALL, num: -9103, name: 'White-Flame Diamond-Claw', type: 'Fire', category: 'Physical'},
   missilemonsoon: {...RESET_ALL, num: -9102, name: 'Missile Monsoon', type: 'Water', category: 'Physical'},
 };
 for (const [id, m] of Object.entries(SIGNATURES)) dex.data.Moves[id] = {pp: 1, noPPBoosts: true, priority: 0, secondary: null, gen: 9, ...m};
@@ -48,6 +50,8 @@ export const isSignature = id => toID(id) in SIGNATURES;
 export const OMEGA = {
   venuzoid: {quote: 'Unrequested Fission Surplus', types: ['Grass', 'Electric'], ability: 'Electromorphosis', abilityText: 'After it is hit by an attack, its next Electric move does double damage.', stats: {hp: 85, atk: 115, def: 110, spa: 120, spd: 105, spe: 96},
     moves: ['Bolt Strike', 'Leaf Storm', "Land's Wrath", 'Power Plant Nuke']},
+  shardizar: {quote: 'I am fire. I am death', types: ['Fire', 'Dragon'], ability: 'Prism Armor', abilityText: 'Super effective hits do a quarter less damage to it.', stats: {hp: 76, atk: 127, def: 96, spa: 133, spd: 88, spe: 111},
+    moves: ['Magma Storm', 'Light of Ruin', 'Dragon Rush', 'White-Flame Diamond-Claw']},
   bellowtoise: {quote: 'Weapons are part of my religion', types: ['Water', 'Steel'], ability: 'Full Metal Body', abilityText: 'Other Mons cannot lower its stats.', stats: {hp: 86, atk: 136, def: 127, spa: 106, spd: 96, spe: 80},
     moves: ['Steam Eruption', 'Hyperspace Fury', 'Flash Cannon', 'Missile Monsoon']},
 };

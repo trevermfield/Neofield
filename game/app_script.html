@@ -5340,7 +5340,7 @@ $('devBody').addEventListener('click', e => {
   else if (act === 'add') { const lv = Math.max(1, Math.min(100, +$('devAddLv').value || 50)); const m = E.newMember($('devFam').value, lv); if (A.team.length < 6) A.team.push(m); else A.box.push(m); msg = `Added ${mset(m).species}${A.team.includes(m) ? ' to your team' : ' to the Farm'}.`; }
   else if (act === 'heal') { advHealAll(); msg = 'Everything healed.'; }
   else if (act === 'setmoney') { A.money = Math.max(0, +$('devMoney').value || 0); msg = 'Money set.'; }
-  else if (act === 'omegaseeds') { A.items[24] = 5; msg = 'You have 5 Omega Seeds. Give one to a Venuzoid or a Bellowtoise in the Bagdex.'; }
+  else if (act === 'omegaseeds') { A.items[24] = 5; msg = 'You have 5 Omega Seeds. Give one to a Venuzoid, Shardizar or Bellowtoise in the Bagdex.'; }
   else if (act === 'helditems') { for (const h of E.HELD) if (!h.locked && (h.stack || !holdersOf(h.n).length)) A.items[h.n] = h.stack ? 5 : 1; msg = 'Gave every held item you can get (5 of each fruit).'; }
   else if (act === 'items') { for (const id of Object.keys(PRICES)) A.bag[id] = 99; msg = 'Gave 99 of every item.'; }
   else if (act === 'questsdone') { for (let q = 0; q < AREAS.length; q++) { const qq = ensureQuest(q); qq.done = true; qq.step = qq.legend ? 3 : 4; } msg = 'All side quests cleared.'; }
