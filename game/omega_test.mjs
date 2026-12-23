@@ -133,7 +133,7 @@ for (const [type, n] of [['doubles', 2], ['triples', 3]]) { // every foe, and a 
   ok(go(1, mon(BUG, 'Protect')).hurt === 0, 'its other moves are still stopped by Protect');
   const d = go(1, mon(BUG, 'Splash')); ok(d.hurt > 0 && d.v.boosts.def === -1 && d.v.boosts.spd === -1, 'Dragon Ascent lowers its own Defense and Sp. Def');
   for (const n of [2, 3]) { const x = go(n, mon(BUG, 'Splash'), (b, v) => v.setBoost({accuracy: 6})); ok(x.hurt > 0 && !!x.v.volatiles.mustrecharge, `move ${n} hits, then it must rest`); }
-  const k = go(1, LAX('Splash'), (b, v, s) => { s.hp = 1; }); ok(k.s.fainted && k.v.boosts.spe === 1 && !k.v.boosts.atk, 'Beast Boost raises its highest stat, Speed');
+  const k = go(1, LAX('Splash'), (b, v, s) => { s.hp = 1; }); ok(k.s.fainted && k.v.boosts.atk === 1 && !k.v.boosts.spe, 'Beast Boost raises its highest stat, Attack with a neutral nature');
   const n = go(4, LAX('Splash')); console.log(`   Mega Mandible Munch does ${Math.round(n.hurt / n.s.maxhp * 100)}% to a level 100 Snorlax`);
 }
 for (const early of ['Wyrmie', 'Wyrmpod', 'Shardmander', 'Shardmeleon', 'Grrtle', 'Roartortle']) { const [, v] = start([mon(early, ['Splash'], {item: 'Omega Seed', ability: 'Torrent'})], [LAX('Splash')]); ok(!canOmega(v) && !v.canMegaEvo, `${early} cannot Omega`); }

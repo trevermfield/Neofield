@@ -67,8 +67,8 @@ export const OMEGA = {
     moves: ['Magma Storm', 'Light of Ruin', 'Dragon Rush', 'White-Flame Diamond-Claw']},
   bellowtoise: {quote: 'Weapons are part of my religion', types: ['Water', 'Steel'], ability: 'Full Metal Body', abilityText: 'Other Mons cannot lower its stats.', stats: {hp: 86, atk: 136, def: 127, spa: 106, spd: 96, spe: 80},
     moves: ['Steam Eruption', 'Hyperspace Fury', 'Flash Cannon', 'Missile Monsoon']},
-  // bonus: Wyrmega already totals 600, so its Omega gets +50 instead of +100: Sp. Atk +20, Speed +30 (Tyler)
-  wyrmega: {quote: 'The ancient serpent, who is called The Devil', types: ['Bug', 'Dragon'], ability: 'Beast Boost', abilityText: 'Each time it knocks out a Mon, its highest stat goes up by 1.', bonus: 50, stats: {hp: 91, atk: 134, def: 95, spa: 100, spd: 90, spe: 140},
+  // bonus: Wyrmega already totals 600, so its Omega gets +50 instead of +100: Sp. Atk +20, Sp. Def +10, Speed +20 (Tyler)
+  wyrmega: {quote: 'The ancient serpent, who is called The Devil', types: ['Bug', 'Dragon'], ability: 'Beast Boost', abilityText: 'Each time it knocks out a Mon, its highest stat goes up by 1.', bonus: 50, stats: {hp: 91, atk: 134, def: 95, spa: 100, spd: 100, spe: 130},
     moves: ['Dragon Ascent', 'Roar of Time', 'Hyper Beam', 'Mega Mandible Munch']},
 };
 const STONE = {};
