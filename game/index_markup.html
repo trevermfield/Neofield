@@ -285,6 +285,24 @@ b.sig::after { right: -10px; top: 5px; font-size: 8px; animation-delay: .9s; }
 .mon.fx-act { animation: fxact .28s ease-out; }
 @keyframes fxact { 40% { transform: translateY(-3px); } }
 .mon.fx-faint { opacity: .5; transition: opacity .5s ease; }
+/* Omega evolution: one flash of light over the whole screen. 0 to .3s it grows, then the new form is there and it fades. */
+.omlight { position: fixed; inset: 0; z-index: 28; overflow: hidden; pointer-events: none; }
+.omlight > * { position: absolute; left: var(--x); top: var(--y); opacity: 0; }
+.omlight .wash { inset: 0; background: #fff; animation: omWash .95s ease-out both; }
+.omlight .core { width: 1100px; height: 1100px; margin: -550px; border-radius: 50%; background: radial-gradient(circle, #fff 0 18%, color-mix(in srgb, var(--omc) 55%, #fff) 34%, color-mix(in srgb, var(--omc) 45%, transparent) 50%, transparent 68%); animation: omCore .95s ease-out both; }
+.omlight .rays { width: 1900px; height: 1900px; margin: -950px; background: repeating-conic-gradient(#fff 0 4deg, transparent 9deg 21deg, #ffe7a3 25deg 27deg, transparent 33deg 45deg); -webkit-mask: radial-gradient(circle, #000 8%, transparent 62%); mask: radial-gradient(circle, #000 8%, transparent 62%); animation: omRays .95s ease-out both; }
+.omlight .ring { width: 130px; height: 130px; margin: -65px; border-radius: 50%; box-sizing: border-box; border: 5px solid #ffe08a; animation: omRing .95s ease-out both; }
+.omlight b { font: 900 120px/1 var(--font-display); color: #fff3c4; text-shadow: 0 0 18px #ffcf4a, 0 0 44px var(--omc); transform: translate(-50%, -50%); animation: omMark .95s ease-out both; }
+.omlight.soft > :not(.wash) { display: none; }
+.omlight.soft .wash { animation: omSoft .95s ease both; }
+@keyframes omWash { 0%, 12% { opacity: 0; } 32% { opacity: .96; } 40% { opacity: .85; } 100% { opacity: 0; } }
+@keyframes omSoft { 32% { opacity: .5; } 100% { opacity: 0; } }
+@keyframes omCore { 0% { opacity: 0; transform: scale(.05); } 14% { opacity: 1; transform: scale(.28); } 32% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.35); } }
+@keyframes omRays { 0%, 8% { opacity: 0; transform: scale(.2); } 30% { opacity: .95; transform: scale(.8) rotate(6deg); } 100% { opacity: 0; transform: scale(1.15) rotate(16deg); } }
+@keyframes omRing { 0%, 28% { opacity: 0; transform: scale(.3); } 34% { opacity: 1; } 100% { opacity: 0; transform: scale(4.2); } }
+@keyframes omMark { 0%, 26% { opacity: 0; transform: translate(-50%, -50%) scale(.6); } 38%, 60% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.25); } }
+.om-in .monart { animation: omWhite .3s ease-in both; }
+@keyframes omWhite { to { filter: brightness(6) saturate(0); } }
 .bagrow.compact { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .bagrow.compact .bagitem { padding: 8px; }
 .bagrow.compact .bagitem b { flex-direction: column; gap: 0; font-size: 13px; line-height: 1.2; }
