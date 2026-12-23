@@ -2,6 +2,7 @@
 import {Battle, Dex, Teams, TeamValidator} from '@pkmn/sim';
 import {TEAM_TEXT} from './teams.js';
 import {grayBoost} from './items.js';
+import {installOmega, undoOmega} from './omega.js';
 
 export const FORMAT = 'gen9nationaldexubers';
 // Moves have their base PP (no PP Ups, which would give 8/5 of it)
@@ -27,6 +28,7 @@ export function createBattle(p1, p2, seed, gameType = 'singles') {
   }
   battle.setPlayer('p1', {name: p1.name, team: p1.team});
   battle.setPlayer('p2', {name: p2.name, team: p2.team});
+  installOmega(battle);
   return battle;
 }
 
@@ -397,6 +399,7 @@ export function applyItem(battle, sideId, itemId, p) {
     // a revived Mon unable to faint again (HP goes negative)
     p.fainted = false; p.faintQueued = false; p.subFainted = null; p.status = ''; p.statusState = {};
     p.switchFlag = false;
+    undoOmega(p);
     p.hp = Math.max(1, Math.floor(p.maxhp * it.revive));
     recountLeft(side);
     msg = `${p.name} was revived with ${Math.round(it.revive * 100)}% HP!`;

@@ -4,3 +4,4 @@ export * from './core.js';
 export {Peer} from 'peerjs';
 export * from './items.js';
 export * from './trainer_items.js';
+export * from './omega.js';

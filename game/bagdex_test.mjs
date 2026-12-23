@@ -11,7 +11,7 @@ let bad = 0;
 const fail = m => { console.log('FAIL', m); bad++; };
 if (HELD.length !== 60) fail('there should be 60 items');
 for (const h of HELD) {
-  if (h.locked) { if (simItem(h.n) !== '') fail(`#${h.n} is locked but has a battle item`); continue; }
+  if (h.locked) { if (simItem(h.n) !== (h.n === 24 ? 'Omega Seed' : '')) fail(`#${h.n} is locked but has a battle item`); continue; }
   const it = dex.items.get(simItem(h.n));
   if (!it.exists) fail(`#${h.n} ${h.name}: no simulator item named "${simItem(h.n)}"`);
   if (h.base && shownItemName(h.base) !== h.name) fail(`#${h.n}: the log name does not map back`);
