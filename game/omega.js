@@ -35,9 +35,9 @@ for (const [id, m] of Object.entries(SIGNATURES)) dex.data.Moves[id] = {pp: 1, n
 export const isSignature = id => toID(id) in SIGNATURES;
 
 // ---------- the Omega forms ----------
-// key: the Mon's id. stats: hp must stay the same as the normal form.
+// key: the Mon's id. quote: its MonDex line, shown in italics and quotation marks. stats: hp must stay the same as the normal form.
 export const OMEGA = {
-  venuzoid: {types: ['Grass', 'Electric'], ability: 'Electromorphosis', abilityText: 'After it is hit by an attack, its next Electric move does double damage.', stats: {hp: 85, atk: 115, def: 110, spa: 120, spd: 105, spe: 96},
+  venuzoid: {quote: 'Unrequested Fission Surplus', types: ['Grass', 'Electric'], ability: 'Electromorphosis', abilityText: 'After it is hit by an attack, its next Electric move does double damage.', stats: {hp: 85, atk: 115, def: 110, spa: 120, spd: 105, spe: 96},
     moves: ['Bolt Strike', 'Leaf Storm', "Land's Wrath", 'Power Plant Nuke']},
 };
 const STONE = {};

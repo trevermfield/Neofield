@@ -5235,6 +5235,7 @@ function showDexOmega(name, lus) {
     ${dexLooks(reg, lus ? 'omegalus' : 'omega')}
     <div class="dexhero" style="--c:${reg.color}"><div class="pic" id="dexPic">${artOf(om.name, lus)}</div><div>
       <div class="num">Neofield #${pad3(reg.num)} · ${lus ? '<span class="lusdot">◆</span> Lustrous ' : ''}Omega form</div><h2>${esc(om.label)}</h2>${typesHTML(sp.types)}</div></div>
+    <p class="flavor omegaquote">“${esc(om.quote)}”</p>
     <div class="kv"><div class="lbl">How to get it</div><p>Give a ${esc(name)} an Omega Seed, then tick Omega Evolve in battle. The seed is used up, and it lasts until the battle ends.</p></div>
     <div class="kv"><div class="lbl">Ability</div><p><b>${esc(ab.name)}:</b> ${esc(om.abilityText)}</p></div>
     <div class="kv"><div class="lbl">Base stats · total ${stats.reduce((a, k) => a + v(k), 0)}</div><div class="statgrid ups">${statHTML}</div></div>
