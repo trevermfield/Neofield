@@ -36,9 +36,14 @@ const SIGNATURES = {
     num: -9104, name: 'Mega Mandible Munch', type: 'Bug', category: 'Physical', basePower: 180, accuracy: 100, target: 'normal',
     flags: {contact: 1, mirror: 1, bite: 1},   // no `protect` flag, and breaksProtect: every Protect-like move is broken, Wide Guard and the like included
     breaksProtect: true,
+    // before the damage: destroy the target's Substitute and everything shielding its side ("Smash. Through. All." - Tyler)
+    onTryHit(target) {
+      target.removeVolatile('substitute');
+      for (const id of ['reflect', 'lightscreen', 'auroraveil', 'safeguard', 'mist']) target.side.removeSideCondition(id);
+    },
     secondary: {chance: 100, boosts: {spe: -3}},
-    desc: "Breaks through Protect and every move like it. Lowers the target's Speed by 3.",
-    shortDesc: "Breaks through every protection. Lowers the target's Speed by 3.",
+    desc: "Smashes Protect and every move like it, Substitute, Reflect, Light Screen, Aurora Veil, Safeguard and Mist before the damage. Lowers the target's Speed by 3.",
+    shortDesc: "Smashes through every protection, Substitute and screens included. Lowers the target's Speed by 3.",
   },
 };
 for (const [id, m] of Object.entries(SIGNATURES)) dex.data.Moves[id] = {pp: 1, noPPBoosts: true, priority: 0, secondary: null, gen: 9, ...m};
@@ -62,8 +67,8 @@ export const OMEGA = {
     moves: ['Magma Storm', 'Light of Ruin', 'Dragon Rush', 'White-Flame Diamond-Claw']},
   bellowtoise: {quote: 'Weapons are part of my religion', types: ['Water', 'Steel'], ability: 'Full Metal Body', abilityText: 'Other Mons cannot lower its stats.', stats: {hp: 86, atk: 136, def: 127, spa: 106, spd: 96, spe: 80},
     moves: ['Steam Eruption', 'Hyperspace Fury', 'Flash Cannon', 'Missile Monsoon']},
-  // bonus: Wyrmega already totals 600, so its Omega gets +50 instead of +100, all in Speed (Tyler)
-  wyrmega: {quote: 'The ancient serpent, who is called The Devil', types: ['Bug', 'Dragon'], ability: 'Beast Boost', abilityText: 'Each time it knocks out a Mon, its highest stat goes up by 1.', bonus: 50, stats: {hp: 91, atk: 134, def: 95, spa: 80, spd: 90, spe: 160},
+  // bonus: Wyrmega already totals 600, so its Omega gets +50 instead of +100: Sp. Atk +20, Speed +30 (Tyler)
+  wyrmega: {quote: 'The ancient serpent, who is called The Devil', types: ['Bug', 'Dragon'], ability: 'Beast Boost', abilityText: 'Each time it knocks out a Mon, its highest stat goes up by 1.', bonus: 50, stats: {hp: 91, atk: 134, def: 95, spa: 100, spd: 90, spe: 140},
     moves: ['Dragon Ascent', 'Roar of Time', 'Hyper Beam', 'Mega Mandible Munch']},
 };
 const STONE = {};

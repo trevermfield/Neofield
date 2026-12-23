@@ -124,6 +124,12 @@ for (const [type, n] of [['doubles', 2], ['triples', 3]]) { // every foe, and a 
   for (const g of ['Protect', 'Detect', "King's Shield", 'Spiky Shield', 'Baneful Bunker', 'Silk Trap', 'Obstruct', 'Burning Bulwark', 'Wide Guard', 'Quick Guard']) {
     const x = go(4, mon(BUG, g)); ok(x.hurt > 0 && x.s.boosts.spe === -3, `Mega Mandible Munch breaks ${g}`); ok(x.v.hp === x.v.maxhp && !x.v.status && !Object.values(x.v.boosts).some(Boolean), `${g} does not punish it`);
   }
+  const plain = a.hurt;
+  for (const c of ['reflect', 'lightscreen', 'auroraveil', 'safeguard', 'mist']) {
+    const x = go(4, mon(BUG, 'Splash'), (b, v, s) => s.side.addSideCondition(c, s)); ok(!x.s.side.sideConditions[c] && x.hurt === plain && x.s.boosts.spe === -3, `Mega Mandible Munch smashes ${c}: ${x.hurt} against ${plain}`);
+  }
+  const sub = go(4, mon(BUG, 'Splash'), (b, v, s) => s.addVolatile('substitute')); ok(!sub.s.volatiles.substitute && sub.hurt === plain && sub.s.boosts.spe === -3, `it smashes a Substitute and hits the Mon behind it: ${sub.hurt} against ${plain}`);
+  ok(go(1, mon(BUG, 'Splash'), (b, v, s) => s.addVolatile('substitute')).hurt === 0, 'a Substitute still stops its other moves');
   ok(go(1, mon(BUG, 'Protect')).hurt === 0, 'its other moves are still stopped by Protect');
   const d = go(1, mon(BUG, 'Splash')); ok(d.hurt > 0 && d.v.boosts.def === -1 && d.v.boosts.spd === -1, 'Dragon Ascent lowers its own Defense and Sp. Def');
   for (const n of [2, 3]) { const x = go(n, mon(BUG, 'Splash'), (b, v) => v.setBoost({accuracy: 6})); ok(x.hurt > 0 && !!x.v.volatiles.mustrecharge, `move ${n} hits, then it must rest`); }
