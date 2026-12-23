@@ -160,6 +160,23 @@ for (const [type, n] of [['doubles', 2], ['triples', 3]]) { // every foe, and a 
   const seedy = low => go(3, LAX('Splash'), 1, v => { v.setBoost({accuracy: 6}); if (low) v.hp = Math.floor(v.maxhp / 3); }).hurt; const [hi, lo] = [seedy(), seedy(true)]; ok(hi > 0 && lo > hi * 1.4, `Overgrow at low HP: Seed Flare ${lo} against ${hi}`);
   console.log(`   Smoke Suffocation does ${Math.round(a.hurt / a.s.maxhp * 100)}% to a level 100 Snorlax, status damage included`);
 }
-for (const early of ['Campyre', 'Wyrmie', 'Wyrmpod', 'Shardmander', 'Shardmeleon', 'Grrtle', 'Roartortle']) { const [, v] = start([mon(early, ['Splash'], {item: 'Omega Seed', ability: 'Torrent'})], [LAX('Splash')]); ok(!canOmega(v) && !v.canMegaEvo, `${early} cannot Omega`); }
+{ // Omega Werebizon
+  const WER = o => mon('Werebizon', ['Splash'], {item: 'Omega Seed', ability: 'Intimidate', ...o});
+  const go = (mv, foe, prep) => { const [b, v, s] = start([WER(), LAX(['Splash', 'Body Slam'], {name: 'Friend'})], [foe, LAX('Splash', {name: 'B'})]); if (prep) prep(b, v, s); b.choose('p1', `move ${mv} mega`); b.choose('p2', 'move 1'); return {b, v, s, hurt: s.maxhp - s.hp}; };
+  const half = v => v.maxhp - v.hp === Math.round(v.maxhp / 2);
+  const a = go(4, LAX('Splash')); ok(a.v.species.name === 'Werebizon-Omega' && a.v.ability === 'shadowshield' && a.v.types.join() === 'Dark,Ghost', 'Werebizon changes');
+  ok(a.hurt > 0 && half(a.v) && a.v.moveSlots[3].pp === 0, 'Dark Scythe of the Moon: damage, half its max HP, spent');
+  const p = go(4, LAX('Protect')); ok(p.hurt === 0 && half(p.v), 'blocked: still costs half');
+  const low = go(4, LAX('Splash'), (b, v) => { v.hp = Math.floor(v.maxhp / 2); }); ok(low.hurt > 0 && low.v.fainted, 'at half HP or less it hits, then faints');
+  const ko = go(4, LAX('Splash'), (b, v, s) => { s.hp = 1; }); ok(ko.s.fainted && half(ko.v), 'a knockout costs half too');
+  const blood = go(2, LAX('Splash')); ok(blood.hurt > 0, 'Blood Moon'); blood.b.choose('p2', 'move 1'); ok(!blood.b.choose('p1', 'move 2') && blood.b.choose('p1', 'move 3'), 'Blood Moon cannot be used twice in a row');
+  ok(go(3, mon('Aggron', 'Splash')).hurt > 0, 'Moongeist Beam');
+  const dance = go(1, LAX('Splash'), b => { const f = b.p1.pokemon[1]; f.hp = 1; f.setStatus('par'); f.moveSlots[1].pp = 0; }); ok(dance.v.fainted && dance.b.p1.requestState === 'switch', 'Lunar Dance: Werebizon faints');
+  dance.b.choose('p1', 'switch 2'); const f = dance.b.p1.active[0]; ok(f.name === 'Friend' && f.hp === f.maxhp && !f.status && f.moveSlots[1].pp === f.moveSlots[1].maxpp, 'and the next Mon comes in fully healed');
+  { const [b, v] = start([WER()], [LAX('Splash')]); b.makeChoices('move 1 mega', 'move 1'); ok(!v.fainted, 'Lunar Dance fails with nobody left to switch in'); }
+  const slam = pct => { const [b, v] = start([WER()], [LAX('Crunch')]); if (pct) v.hp = v.maxhp - 1; const hp = v.hp; b.makeChoices('move 3 mega', 'move 1'); return hp - v.hp; }; const [full, hurt] = [slam(), slam(true)]; ok(full > 0 && full < hurt * 0.6, `Shadow Shield at full HP: ${full} against ${hurt}`);
+  console.log(`   Dark Scythe of the Moon does ${Math.round(a.hurt / a.s.maxhp * 100)}% to a level 100 Snorlax`);
+}
+for (const early of ['Bizon', 'Campyre', 'Wyrmie', 'Wyrmpod', 'Shardmander', 'Shardmeleon', 'Grrtle', 'Roartortle']) { const [, v] = start([mon(early, ['Splash'], {item: 'Omega Seed', ability: 'Torrent'})], [LAX('Splash')]); ok(!canOmega(v) && !v.canMegaEvo, `${early} cannot Omega`); }
 console.log(bad ? `${bad} problem(s)` : 'Omega evolution OK');
 process.exit(bad ? 1 : 0);

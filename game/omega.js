@@ -40,6 +40,17 @@ const SIGNATURES = {
     desc: 'Hits all foes. Each one is either burned or poisoned, with a 50% chance of each.',
     shortDesc: 'Hits all foes. Each is burned (50%) or poisoned (50%).',
   },
+  darkscytheofthemoon: {
+    num: -9106, name: 'Dark Scythe of the Moon', type: 'Dark', category: 'Physical', basePower: 220, accuracy: 100, target: 'normal',
+    flags: {contact: 1, protect: 1, mirror: 1, slicing: 1},
+    // costs half the user's max HP, even if the move is blocked (the same rule as Steel Beam, which the flag also tells the computer players)
+    mindBlownRecoil: true,
+    onAfterMove(pokemon, target, move) {
+      if (move.mindBlownRecoil) this.damage(Math.round(pokemon.maxhp / 2), pokemon, pokemon, this.dex.conditions.get('Dark Scythe of the Moon'), true);
+    },
+    desc: "The user loses half of its max HP, even if the move is blocked.",
+    shortDesc: 'The user loses half of its max HP.',
+  },
   megamandiblemunch: {
     num: -9104, name: 'Mega Mandible Munch', type: 'Bug', category: 'Physical', basePower: 180, accuracy: 100, target: 'normal',
     flags: {contact: 1, mirror: 1, bite: 1},   // no `protect` flag, and breaksProtect: every Protect-like move is broken, Wide Guard and the like included
@@ -75,6 +86,10 @@ beast.onSourceAfterFaint = function (length, target, source, effect) {
   }
 };
 
+// Plain wording for two moves whose original text says "Pokemon"
+dex.data.Moves.lunardance.shortDesc = 'The user faints. The next Mon to come in gets all its HP and PP back and is cured.';
+dex.data.Moves.moongeistbeam.shortDesc = "Ignores the target's Ability.";
+
 export const isSignature = id => toID(id) in SIGNATURES;
 
 // ---------- the Omega forms ----------
@@ -88,6 +103,8 @@ export const OMEGA = {
     moves: ['Steam Eruption', 'Hyperspace Fury', 'Flash Cannon', 'Missile Monsoon']},
   bonpyre: {quote: 'The brightest flame casts the darkest shadow', types: ['Fire', 'Grass'], ability: 'Overgrow', abilityText: 'At a third of its HP or less, its Grass moves do 50% more damage.', stats: {hp: 85, atk: 130, def: 90, spa: 130, spd: 95, spe: 85},
     moves: ['Raging Fury', 'Fiery Wrath', 'Seed Flare', 'Smoke Suffocation']},
+  werebizon: {quote: 'I am become Death, shatterer of worlds', types: ['Dark', 'Ghost'], ability: 'Shadow Shield', abilityText: 'At full HP, attacks do half damage to it.', stats: {hp: 105, atk: 130, def: 90, spa: 120, spd: 70, spe: 95},
+    moves: ['Lunar Dance', 'Blood Moon', 'Moongeist Beam', 'Dark Scythe of the Moon']},
   // bonus: Wyrmega already totals 600, so its Omega gets +50 instead of +100: Sp. Atk +20, Sp. Def +10, Speed +20 (Tyler)
   wyrmega: {quote: 'The ancient serpent, who is called The Devil', types: ['Bug', 'Dragon'], ability: 'Beast Boost', abilityText: 'Each time it knocks out a Mon, its Attack goes up by 1.', bonus: 50, stats: {hp: 91, atk: 134, def: 95, spa: 100, spd: 100, spe: 130},
     moves: ['Dragon Ascent', 'Roar of Time', 'Hyper Beam', 'Mega Mandible Munch']},
