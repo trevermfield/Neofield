@@ -514,7 +514,7 @@ copyMove('thunderbeam', 'thunderbolt', 'Thunderbeam', -9003);
 copyMove('shootingstar', 'searingshot', 'Shooting Star', -9004);
 copyMove('wiggle', 'splash', 'Wiggle', -9005);
 copyMove('poweroftheonering', 'zenheadbutt', 'Power Of The One Ring', -9006);
-for (const id of ['dizzypunch', 'eggbomb', 'bounce', 'stomp', 'lick']) if (dex.data.Moves[id]) delete dex.data.Moves[id].isNonstandard;   // Anna's Mon uses older moves
+for (const id of ['dizzypunch', 'eggbomb', 'bounce', 'stomp', 'lick', 'cut']) if (dex.data.Moves[id]) delete dex.data.Moves[id].isNonstandard;   // Anna's Mon and Wyrmie use older moves
 
 // ---------- inject into the simulator ----------
 // Regular Mons count up from #001 in the order of FAMILIES, skipping families with their own `num` (the first stage's number).

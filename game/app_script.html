@@ -5266,7 +5266,7 @@ function showDexOmega(name, lus) {
   const v = k => sp.baseStats[k], up = k => v(k) - base.baseStats[k];
   const statHTML = stats.map(k => `<span class="s">${lbl[k]}</span><span class="v">${v(k)}</span><span class="up">${up(k) ? (up(k) > 0 ? '+' : '') + up(k) : ''}</span><span class="bar"><i style="width:${Math.min(100, v(k) / 1.6)}%;background:${v(k) >= 100 ? 'var(--hp-good)' : v(k) >= 60 ? 'var(--hp-mid)' : 'var(--hp-low)'}"></i></span>`).join('');
   const moves = om.moves.map(n => { const m = E.Dex.moves.get(n);
-    return `<div class="mv" style="--t:${TYPE_COLORS[m.type]}"><div class="top"><b${E.isSignature(m.id) ? ' class="sig"' : ''}>${esc(m.name)}</b>${typesHTML([m.type])}</div><div class="nums">${m.category === 'Status' ? 'Status' : `${m.category} · ${m.basePower} power`} · ${m.accuracy === true ? 'Never misses' : m.accuracy + '% acc'} · ${m.pp} PP</div><p>${esc(m.shortDesc || m.desc)}</p></div>`; }).join('');
+    return `<div class="mv" style="--t:${TYPE_COLORS[m.type]}"><div class="top"><b${E.isSignature(m.id) ? ' class="sig"' : ''}>${esc(m.name)}</b>${typesHTML([m.type])}</div><div class="nums">${m.category === 'Status' ? 'Status' : `${m.category} · ${m.basePower} power`} · ${m.accuracy === true ? 'Never misses' : m.accuracy + '% acc'} · ${m.pp} PP</div><p>${esc(E.moveText(m.name))}</p></div>`; }).join('');
   $('dexEntryView').innerHTML = `<div class="dexentry">
     ${dexLooks(reg, lus ? 'omegalus' : 'omega')}
     <div class="dexhero" style="--c:${reg.color}"><div class="pic" id="dexPic">${artOf(om.name, lus)}</div><div>
