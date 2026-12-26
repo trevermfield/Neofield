@@ -1477,7 +1477,7 @@ function dexCard(set, idx) {
     const pp = mv.pp;
     const pri = mv.priority ? ` · Priority ${mv.priority > 0 ? '+' : ''}${mv.priority}` : '';
     return `<div class="mv" style="--t:${TYPE_COLORS[mv.type] || '#999'}"><div class="top"><b>${esc(mv.name)}</b>${typesHTML([mv.type])}</div>
-      <div class="nums">${esc(pow)} · ${esc(acc)} · ${pp} PP${pri}</div><p>${esc(mv.shortDesc || mv.desc)}</p></div>`;
+      <div class="nums">${esc(pow)} · ${esc(acc)} · ${pp} PP${pri}</div><p>${esc(E.moveText(mv.name))}</p></div>`;
   }).join('');
   return `<details class="dex" ${idx === 0 ? 'open' : ''}>
     <summary><span class="nm">${esc(sp.name)}</span><span class="chev"></span>
@@ -5293,7 +5293,7 @@ function showDexEntry(name, lus) {
   if (adv) { const fam = E.FAMILIES.find(f => f.stages.some(x => x.name === name)); if (fam && fam.stages[fam.stages.length - 1].name === name && fam.final && fam.final.ability) abil = esc(fam.final.ability); }
   let moves = [];
   try { moves = E.levelMoves(sp, sp.evoLevel || 1); } catch (e) { moves = []; }
-  const moveHTML = moves.length ? `<div class="dexmoves">${moves.map(m => { const mv = E.Dex.moves.get(m.id); return `<span>${m.level}</span><span>${esc(mv.name)}</span>${typesHTML([mv.type])}`; }).join('')}</div>` : '<p class="note">No level-up moves.</p>';
+  const moveHTML = moves.length ? `<p class="note dexmvhint">Tap a move to see what it does.</p><div class="dexmoves">${moves.map(m => { const mv = E.Dex.moves.get(m.id); return `<button class="dexmv" data-dexmv="${esc(m.id)}" aria-expanded="false" style="--t:${TYPE_COLORS[mv.type] || '#999'}"><span class="lv">${m.level}</span><span class="nm">${esc(mv.name)}</span>${typesHTML([mv.type])}</button>`; }).join('')}</div>` : '<p class="note">No level-up moves.</p>';
   const status = adv && reg ? [A.dex.caught[reg.id] ? '<span class="caughtdot">●</span> Caught' : '', A.dex.lusCaught && A.dex.lusCaught[reg.id] ? '<span class="lusdot">◆</span> Lustrous caught' : '', A.dex.lv100 && A.dex.lv100[reg.id] ? '<span class="stardot">★</span> Lvl 100 reached' : ''].filter(Boolean).join(' · ') || 'Seen' : '';
   const where = reg ? (reg.starter ? 'Given by Prof. Okla at the start of an adventure.' : reg.id === 'rimeocerus' ? 'Evolves from Cryodon.' : reg.id === 'cryodon' ? ('A fossil Mon. It never appears in the wild: Prof. Okla\'s aide revives it and sends it to your Farm on Route 7.') : reg.secret ? (reg.secretNote || 'A special Mon Prof. Okla found in a field. He only offers it to one very special trainer.') : reg.id === 'missingno' ? 'A secret Mon. Beat Prof. Okla at his lab after the Champion, then follow the glitching shore.' : reg.rare ? 'A legendary Mon. It guards a hidden site on the Laurel Pass and never shows up in the wild.' : `${reg.routes.map(esc).join(', ')}, plus the side quests next to those routes.`) : '';
   const dexNames = [...$('dexList').querySelectorAll('[data-dex]:not([disabled])')].map(b => b.dataset.dex);
@@ -5316,7 +5316,18 @@ function showDexEntry(name, lus) {
   setAccent(color);
   $('dexScroll').scrollTop = 0;
 }
-$('dexEntryView').addEventListener('click', e => { const l = e.target.closest('[data-dexlus]'); if (l) { if (l.dataset.dexlus.startsWith('omega')) showDexOmega(l.dataset.dexname, l.dataset.dexlus === 'omegalus'); else showDexEntry(l.dataset.dexname, l.dataset.dexlus === '1'); return; } const b = e.target.closest('[data-dexgo]'); if (b && !b.disabled && b.dataset.dexgo) showDexEntry(b.dataset.dexgo); });
+// A tapped move opens a short description under it; only one is open at a time. The tapped row stays where it is on the screen.
+function toggleDexMove(b) {
+  const open = b.getAttribute('aria-expanded') === 'true', top = b.getBoundingClientRect().top;
+  for (const x of $('dexEntryView').querySelectorAll('.dexmv[aria-expanded="true"]')) { x.setAttribute('aria-expanded', 'false'); if (x.nextElementSibling && x.nextElementSibling.matches('.dexmvinfo')) x.nextElementSibling.remove(); }
+  if (!open) {
+    b.setAttribute('aria-expanded', 'true');
+    b.insertAdjacentHTML('afterend', `<div class="dexmvinfo" style="${b.getAttribute('style')}"><small>${esc(E.moveNumbers(b.dataset.dexmv))}</small><p>${esc(E.moveText(b.dataset.dexmv))}</p></div>`);
+  }
+  $('dexScroll').scrollTop += b.getBoundingClientRect().top - top;
+  if (!open) b.nextElementSibling.scrollIntoView({block: 'nearest'});
+}
+$('dexEntryView').addEventListener('click', e => { const mv = e.target.closest('[data-dexmv]'); if (mv) { toggleDexMove(mv); return; } const l = e.target.closest('[data-dexlus]'); if (l) { if (l.dataset.dexlus.startsWith('omega')) showDexOmega(l.dataset.dexname, l.dataset.dexlus === 'omegalus'); else showDexEntry(l.dataset.dexname, l.dataset.dexlus === '1'); return; } const b = e.target.closest('[data-dexgo]'); if (b && !b.disabled && b.dataset.dexgo) showDexEntry(b.dataset.dexgo); });
 $('openDexMain').addEventListener('click', () => { if (E) openDex('main', 'setup'); });
 $('mapDex').addEventListener('click', () => { if (A) openDex('adventure', 'map'); });
 
