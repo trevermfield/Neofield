@@ -51,6 +51,7 @@ Tyler notes:
 
 ## Feature log
 ### Since the earlier handoff (newest first)
+- MonDex: tap a level-up move to read what it does (Tyler, December 26, 2026). One opens at a time. The texts come from `game/movetext.js`, which rewrites the simulator's shorthand in plain words; the Team page and the learn-a-move screen use them too. Check them with `node game/movetext_test.mjs`.
 - Held items and the Bagdex, Stages 1 and 2 (see `docs/ARCHITECTURE.md`, "Held items and the Bagdex"). Live since December 21, 2026. Bagdex rows restyled to Tyler's mockup (bigger picture, name then a colored #001 number, button beside the picture).
 - Rainrush Valley added as side quest 16 (Rain, Ace Catcher Finn, Water/Electric Mons, Route 16 pool); Dragon's Den moved to 17 (after Skyquiver, Route 17 pool, Rayne level 62, 80 after the Summit). Saves migrate.
 - Battle Hall no longer blocks teams for legality reasons; only "no Mon" or "a Mon with no moves" blocks.

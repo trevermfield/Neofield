@@ -1,6 +1,7 @@
 // Adventure mode: evolution chains, level-up moves, wild Mons and scaled teams.
 // All evolution levels and level-up moves come from Showdown's data, which mirrors the games.
 import {Dex, Teams} from '@pkmn/sim';
+import {moveText} from './movetext.js';
 import {ROUTES, familyOf, FAMILIES} from './regional.js';
 import {LUSTROUS_PICS} from './art.js';
 import {XP, xpForKO, xpNeed} from './progress.js';
@@ -284,7 +285,7 @@ export function statsAt(finalSet, level, moves, species) {
 }
 export function moveInfo(name) {
   const m = dex.moves.get(name);
-  return {name: m.name, type: m.type, category: m.category, power: m.basePower, accuracy: m.accuracy === true ? null : m.accuracy, pp: m.pp, desc: m.shortDesc || m.desc};
+  return {name: m.name, type: m.type, category: m.category, power: m.basePower, accuracy: m.accuracy === true ? null : m.accuracy, pp: m.pp, desc: moveText(m.name)};
 }
 
 // A leader's team at a level (their Mons shown at the right evolution stage)
