@@ -65,9 +65,10 @@ function grounded(battle, p) {
   return true;
 }
 
-function typeEff(battle, moveType, p, moveId) {
+function typeEff(battle, moveType, p, moveId, atk) {
   let mul = 1;
   for (const t of typesOf(p)) {
+    if (t === 'Ghost' && atk && ['scrappy', 'mindseye'].includes(abOf(atk)) && (moveType === 'Normal' || moveType === 'Fighting')) continue;   // Scrappy hits Ghost types too
     if (moveId === 'freezedry' && t === 'Water') { mul *= 2; continue; }
     if (!battle.dex.getImmunity(moveType, t)) return 0;
     mul *= Math.pow(2, battle.dex.getEffectiveness(moveType, t));
@@ -116,7 +117,7 @@ export function estimate(battle, atk, def, moveId) {
   const breaker = ['moldbreaker', 'teravolt', 'turboblaze'].includes(abOf(atk));
   if (type === 'Ground' && !grounded(battle, def) && !(breaker && ab === 'levitate')) return {frac: 0, acc: 1, eff: 0};
   if (ABILITY_IMMUNE[ab] === type && !breaker) return {frac: 0, acc: 1, eff: 0};
-  let effMul = typeEff(battle, type, def, move.id);
+  let effMul = typeEff(battle, type, def, move.id, atk);
   if (type === 'Ground' && effMul === 0 && grounded(battle, def)) effMul = 1;
   if (effMul === 0) return {frac: 0, acc: 1, eff: 0};
   if (ab === 'wonderguard' && effMul <= 1 && !breaker) return {frac: 0, acc: 1, eff: 0};

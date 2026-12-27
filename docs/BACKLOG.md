@@ -51,6 +51,7 @@ Tyler notes:
 
 ## Feature log
 ### Since the earlier handoff (newest first)
+- Fixed: move buttons and computer trainers now know that Scrappy lets Normal and Fighting moves hit Ghost types; they said "No effect" (December 27, 2026). Check: `node game/hints_test.mjs`.
 - Fixed: Wyrmie, Wyrmpod and Wyrmega can learn Cut at level 1, as Tyler designed (the simulator hid it as an outdated move). Omega pages use the plain move texts too (December 26, 2026).
 - MonDex: tap a level-up move to read what it does (Tyler, December 26, 2026). One opens at a time. The texts come from `game/movetext.js`, which rewrites the simulator's shorthand in plain words; the Team page and the learn-a-move screen use them too. Check them with `node game/movetext_test.mjs`.
 - Held items and the Bagdex, Stages 1 and 2 (see `docs/ARCHITECTURE.md`, "Held items and the Bagdex"). Live since December 21, 2026. Bagdex rows restyled to Tyler's mockup (bigger picture, name then a colored #001 number, button beside the picture).
