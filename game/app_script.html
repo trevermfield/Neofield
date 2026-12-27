@@ -5410,14 +5410,20 @@ let farmRel = null;   // the Mon that is waiting for a second tap to be released
 // Search and sort. A.box is always in the order the Mons arrived (new ones go to the end), so nothing extra is saved. Sorting only changes what is shown: every button keeps the Mon's real place in A.box.
 let farmQ = '', farmSort = store.get('farmSort', 'old');
 const FARM_SORTS = [['new', 'Newest'], ['old', 'Oldest'], ['high', 'Highest level'], ['low', 'Lowest level']];
-function farmShown() {
-  const q = farmQ.trim().toLowerCase();
+function farmShown(text = farmQ) {   // also used by the link trade screen
+  const q = text.trim().toLowerCase();
   const list = A.box.map((m, i) => ({m, i})).filter(({m}) => {   // the same rules as the MonDex search: part of a name, a number, or a type
     const name = mset(m).species, sp = E.Dex.species.get(name), reg = E.regionalInfo(name);
     return !q || name.toLowerCase().includes(q) || String(reg ? reg.num : sp.num) === q.replace(/^#?0*/, '') || sp.types.some(t => t.toLowerCase() === q);
   });
   const by = {new: (a, b) => b.i - a.i, high: (a, b) => b.m.level - a.m.level || b.i - a.i, low: (a, b) => a.m.level - b.m.level || b.i - a.i}[farmSort];
   return by ? list.sort(by) : list;
+}
+const farmToolsHTML = (id, text) => A.box.length > 1 ? `<input class="dexsearch" id="${id}" type="search" placeholder="Search by name, number or type" aria-label="Search the Farm" value="${esc(text)}" autocomplete="off">
+    <div class="farmsort" role="group" aria-label="Sort the Farm">${FARM_SORTS.map(([k, l]) => `<button class="chip" type="button" data-farmsort="${k}" aria-pressed="${farmSort === k}">${l}</button>`).join('')}</div>` : '';
+function setFarmSort(btn, body) {
+  farmSort = btn.dataset.farmsort; store.set('farmSort', farmSort);
+  for (const b of body.querySelectorAll('[data-farmsort]')) b.setAttribute('aria-pressed', String(b === btn));
 }
 function openFarm() {
   if (!A || !A.regional) return;
@@ -5434,8 +5440,7 @@ function openFarm() {
   };
   const grid = () => { const list = farmShown(); return [farmQ.trim() ? `${list.length} of ${A.box.length}` : A.box.length, list.map(({m, i}) => row(m, i, 'farm')).join('') || `<p class="note">${A.box.length ? 'No Mons match that search.' : 'Mons you catch when your team already has six come here.'}</p>`]; };
   drawFarmGrid = () => { const [n, html] = grid(); $('farmCount').textContent = n; $('farmGrid').innerHTML = html; };
-  const tools = A.box.length > 1 ? `<input class="dexsearch" id="farmSearch" type="search" placeholder="Search by name, number or type" aria-label="Search the Farm" value="${esc(farmQ)}" autocomplete="off">
-    <div class="farmsort" role="group" aria-label="Sort the Farm">${FARM_SORTS.map(([k, l]) => `<button class="chip" type="button" data-farmsort="${k}" aria-pressed="${farmSort === k}">${l}</button>`).join('')}</div>` : '';
+  const tools = farmToolsHTML('farmSearch', farmQ);
   if (!tools) farmQ = '';
   const [count, mons] = grid();
   $('farmBody').innerHTML = `<p class="note">Mons on the Farm rest and do not gain levels. Only your team grows, so swap in the Mons you want to train.</p>
@@ -5462,8 +5467,7 @@ $('farmBody').addEventListener('input', e => { if (e.target.id !== 'farmSearch')
 $('farmBody').addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t || t.disabled || !A) return;
   if (t.dataset.farmsort) {
-    farmSort = t.dataset.farmsort; store.set('farmSort', farmSort); farmRel = null;
-    for (const b of $('farmBody').querySelectorAll('[data-farmsort]')) b.setAttribute('aria-pressed', String(b === t));
+    setFarmSort(t, $('farmBody')); farmRel = null;
     drawFarmGrid(); return;
   }
   if (t.dataset.takeitem != null) {
@@ -6303,6 +6307,7 @@ function linkEnd() {
 let trade = null;   // {friend, mine: {id, list, i, mon} | null, theirs: {id, mon} | null, meAcc, themAcc, note, gone}
 const tradeId = () => Math.random().toString(36).slice(2, 10);
 function openTrade(friend) {
+  tradeQ = ''; $('tradeBody').innerHTML = '';
   trade = {friend, mine: null, theirs: null, meAcc: false, themAcc: false, note: '', gone: false};
   mode = 'cpu'; ctx = null;
   setAccent('#8fb36a');
@@ -6331,23 +6336,33 @@ function tradeMonHTML(m) {
   const set = mset(m);
   return `<div class="boxmon">${artOf(set.species, m.lustrous)}<b>${esc(set.species)} <span class="lvl">Lv ${m.level}</span></b>${m.lustrous ? '<small style="color:#e8c76a">◆ Lustrous</small>' : ''}<small class="note">${set.moves.map(esc).join(', ')}</small></div>`;
 }
+let tradeQ = '', drawTradeGrid = () => {};   // the Farm search on this screen
 function renderTrade() {
   if (!trade || !A) return;
   const T = trade, live = !T.gone && link && link.conn && link.conn.open;
   $('tradeSub').textContent = `Trading with ${T.friend}`;
   const row = (m, k, i) => `<div class="boxmon">${artOf(mset(m).species, m.lustrous)}<b>${esc(mset(m).species)} <span class="lvl">Lv ${m.level}</span></b>${m.lustrous ? '<small style="color:#e8c76a">◆ Lustrous</small>' : ''}<button class="btn" type="button" data-toffer="${k}:${i}" ${live && !(T.mine && T.mine.list === k && T.mine.i === i) ? '' : 'disabled'}>${T.mine && T.mine.list === k && T.mine.i === i ? 'Offered' : 'Offer'}</button></div>`;
+  const grid = () => { const list = farmShown(tradeQ); return [tradeQ.trim() ? `${list.length} of ${A.box.length}` : A.box.length, list.map(({m, i}) => row(m, 'box', i)).join('') || `<p class="note">${A.box.length ? 'No Mons match that search.' : 'Nobody on the Farm.'}</p>`]; };
+  drawTradeGrid = () => { const [n, html] = grid(); $('tradeCount').textContent = n; $('tradeGrid').innerHTML = html; };
+  const tools = farmToolsHTML('tradeSearch', tradeQ);
+  if (!tools) tradeQ = '';
   let status = T.note || '';
   if (!status) status = !T.mine ? 'Pick one of your Mons to offer.' : !T.theirs ? `Waiting for ${T.friend} to offer a Mon.` : T.meAcc ? `You accepted. Waiting for ${T.friend}.` : T.themAcc ? `${T.friend} accepted. Check the offers, then accept.` : 'Check both offers, then tap Accept.';
-  $('tradeBody').innerHTML = `<p class="note">${esc(status)}</p>
+  const top = `<p class="note">${esc(status)}</p>
     <div class="tradepair"><div class="section"><h2>Your offer</h2>${T.mine ? tradeMonHTML(T.mine.mon) + `<div class="row"><button class="btn" type="button" data-tcancel="1" ${live ? '' : 'disabled'}>Take it back</button></div>` : '<p class="note">Nothing offered yet.</p>'}</div>
     <div class="section"><h2>${esc(T.friend)}'s offer</h2>${T.theirs ? tradeMonHTML(T.theirs.mon) : '<p class="note">Nothing offered yet.</p>'}</div></div>
     <div class="row"><button class="btn primary" type="button" id="tradeAccept" ${live && T.mine && T.theirs && !T.meAcc ? '' : 'disabled'}>${T.meAcc ? 'Accepted' : 'Accept this trade'}</button></div>
-    <div class="section"><h2>Your team · ${A.team.length} of 6</h2><div class="boxgrid">${A.team.map((m, i) => row(m, 'team', i)).join('')}</div></div>
-    <div class="section"><h2>The Farm · ${A.box.length}</h2><div class="boxgrid">${A.box.map((m, i) => row(m, 'box', i)).join('') || '<p class="note">Nobody on the Farm.</p>'}</div></div>`;
+    <div class="section"><h2>Your team · ${A.team.length} of 6</h2><div class="boxgrid">${A.team.map((m, i) => row(m, 'team', i)).join('')}</div></div>`;
+  // your friend's moves redraw this screen, so the search box itself is left alone: you can go on typing
+  if (!$('tradeTop') || !!$('tradeSearch') !== !!tools || ($('tradeSearch') && $('tradeSearch').value !== tradeQ)) $('tradeBody').innerHTML = `<div class="trailbody" id="tradeTop"></div><div class="section"><h2>The Farm · <span id="tradeCount"></span></h2>${tools}<div class="boxgrid" id="tradeGrid"></div></div>`;
+  $('tradeTop').innerHTML = top; drawTradeGrid();
 }
 function tradeReset() { if (trade) { trade.meAcc = false; trade.themAcc = false; } }
+$('tradeBody').addEventListener('input', e => { if (e.target.id !== 'tradeSearch' || !trade || !A) return; tradeQ = e.target.value; drawTradeGrid(); });
 $('tradeBody').addEventListener('click', e => {
   const T = trade; if (!T || !A) return;
+  const so = e.target.closest('[data-farmsort]');
+  if (so) { setFarmSort(so, $('tradeBody')); drawTradeGrid(); return; }
   const off = e.target.closest('[data-toffer]');
   if (off && !off.disabled) {
     const [k, ix] = off.dataset.toffer.split(':'), i = +ix, m = tradeList(k)[i];
