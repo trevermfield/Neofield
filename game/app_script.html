@@ -2667,7 +2667,7 @@ function advNextBarClick(id) {
   else if (id === 'aSummit') openSummit();
   else if (id === 'aTrain') advTrain();
   else if (id === 'aShop') openShop(A.pos >= 17 && advTown() >= 18 && !labPlace() && A.loc == null ? 'summit' : 'town');   // the Move Tutor is in the shop at Victory Summit
-  else if (id === 'aFarm') openFarm();
+  else if (id === 'aFarm') { farmQ = ''; openFarm(); $('farm').querySelector('.scroll').scrollTop = 0; }
   else if (id === 'aDev') openDev();
   else if (id === 'rGrass') routeBattle(A.loc);
   else if (id === 'lGrass') labGrass();
@@ -5407,6 +5407,18 @@ $('devBack').addEventListener('click', () => openAdvMap({}));
 
 // --- the Farm (in towns): swap Mons between your team and the Farm. Only team Mons gain levels. ---
 let farmRel = null;   // the Mon that is waiting for a second tap to be released
+// Search and sort. A.box is always in the order the Mons arrived (new ones go to the end), so nothing extra is saved. Sorting only changes what is shown: every button keeps the Mon's real place in A.box.
+let farmQ = '', farmSort = store.get('farmSort', 'old');
+const FARM_SORTS = [['new', 'Newest'], ['old', 'Oldest'], ['high', 'Highest level'], ['low', 'Lowest level']];
+function farmShown() {
+  const q = farmQ.trim().toLowerCase();
+  const list = A.box.map((m, i) => ({m, i})).filter(({m}) => {   // the same rules as the MonDex search: part of a name, a number, or a type
+    const name = mset(m).species, sp = E.Dex.species.get(name), reg = E.regionalInfo(name);
+    return !q || name.toLowerCase().includes(q) || String(reg ? reg.num : sp.num) === q.replace(/^#?0*/, '') || sp.types.some(t => t.toLowerCase() === q);
+  });
+  const by = {new: (a, b) => b.i - a.i, high: (a, b) => b.m.level - a.m.level || b.i - a.i, low: (a, b) => a.m.level - b.m.level || b.i - a.i}[farmSort];
+  return by ? list.sort(by) : list;
+}
 function openFarm() {
   if (!A || !A.regional) return;
   mapMode = 'adventure';
@@ -5420,9 +5432,15 @@ function openFarm() {
     const rk = kind + i, rel = `<button class="btn" id="rel-${kind}-${i}" data-rel="${kind}:${i}" ${kind === 'team' && A.team.length <= 1 ? 'disabled' : ''}>${farmRel === rk ? 'Tap again to release' : 'Release'}</button>`;
     return `<div class="boxmon">${artOf(set.species, m.lustrous)}<b>${esc(set.species)} <span class="lvl">Lv ${m.level}</span></b>${typesHTML(E.Dex.species.get(set.species).types)}<small class="note">${m.frac <= 0 ? 'Fainted' : `${pct}% HP`}</small><small class="note">${m.held ? 'Holding ' + esc(heldName(m.held)) : 'No held item'}</small>${m.held ? `<button class="btn" id="takeitem-${kind}-${i}" data-takeitem="${kind}:${i}">Take item</button>` : ''}${btn}${rel}</div>`;
   };
+  const grid = () => { const list = farmShown(); return [farmQ.trim() ? `${list.length} of ${A.box.length}` : A.box.length, list.map(({m, i}) => row(m, i, 'farm')).join('') || `<p class="note">${A.box.length ? 'No Mons match that search.' : 'Mons you catch when your team already has six come here.'}</p>`]; };
+  drawFarmGrid = () => { const [n, html] = grid(); $('farmCount').textContent = n; $('farmGrid').innerHTML = html; };
+  const tools = A.box.length > 1 ? `<input class="dexsearch" id="farmSearch" type="search" placeholder="Search by name, number or type" aria-label="Search the Farm" value="${esc(farmQ)}" autocomplete="off">
+    <div class="farmsort" role="group" aria-label="Sort the Farm">${FARM_SORTS.map(([k, l]) => `<button class="chip" type="button" data-farmsort="${k}" aria-pressed="${farmSort === k}">${l}</button>`).join('')}</div>` : '';
+  if (!tools) farmQ = '';
+  const [count, mons] = grid();
   $('farmBody').innerHTML = `<p class="note">Mons on the Farm rest and do not gain levels. Only your team grows, so swap in the Mons you want to train.</p>
     <div class="section"><h2>Your team · ${A.team.length} of 6</h2><div class="boxgrid">${A.team.map((m, i) => row(m, i, 'team')).join('')}</div></div>
-    <div class="section"><h2>The Farm · ${A.box.length}</h2>${A.team.length >= 6 && A.box.length ? '<p class="note">Your team is full. Send one to the Farm to make room.</p>' : ''}<div class="boxgrid">${A.box.length ? A.box.map((m, i) => row(m, i, 'farm')).join('') : '<p class="note">Mons you catch when your team already has six come here.</p>'}</div></div>`;
+    <div class="section"><h2>The Farm · <span id="farmCount">${count}</span></h2>${tools}${A.team.length >= 6 && A.box.length ? '<p class="note">Your team is full. Send one to the Farm to make room.</p>' : ''}<div class="boxgrid" id="farmGrid">${mons}</div></div>`;
   show('farm');
 }
 // Releasing a legendary Mon lets it return to its site, so it can be caught again (for example to try for a Lustrous one).
@@ -5439,8 +5457,15 @@ function legendReturns(sp) {
     q.again = true; q.boss = E.regionalWild(17, ar.lv, ar.legend);
   }
 }
+let drawFarmGrid = () => {};
+$('farmBody').addEventListener('input', e => { if (e.target.id !== 'farmSearch') return; farmQ = e.target.value; farmRel = null; drawFarmGrid(); });   // only the list is drawn again, so the keyboard stays open
 $('farmBody').addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t || t.disabled || !A) return;
+  if (t.dataset.farmsort) {
+    farmSort = t.dataset.farmsort; store.set('farmSort', farmSort); farmRel = null;
+    for (const b of $('farmBody').querySelectorAll('[data-farmsort]')) b.setAttribute('aria-pressed', String(b === t));
+    drawFarmGrid(); return;
+  }
   if (t.dataset.takeitem != null) {
     const [kind, ix] = t.dataset.takeitem.split(':'), m = (kind === 'team' ? A.team : A.box)[+ix];
     if (m) takeItem(m);
@@ -6370,7 +6395,7 @@ function tradeMaybeDo() {
   const gave = mset(cur).species, took = mset(got).species;
   legendReturns(gave);
   returnHeld(cur); got.held = 0;   // items never travel with a traded Mon
-  list[T.mine.i] = got;
+  if (list === A.box) { list.splice(T.mine.i, 1); list.push(got); } else list[T.mine.i] = got;   // on the Farm it counts as newly arrived
   syncDexFromTeam(); saveA();
   T.mine = null; T.theirs = null; tradeReset();
   T.note = `You traded ${gave} for ${took}! ${took} was added to your MonDex.`;
