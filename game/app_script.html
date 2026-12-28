@@ -2281,7 +2281,8 @@ $('mapMenu').addEventListener('click', () => { if (mapMode === 'adventure') open
 $('mapBag').addEventListener('click', () => mapMode === 'adventure' ? openAdvBag('map') : openBag());
 $('battleMap').addEventListener('click', () => ctx && ctx.kind === 'adventure' ? openAdvMap({fromBattle: true}) : openMap({fromBattle: true}));
 $('nextBar').addEventListener('click', e => {
-  const id = e.target.id;
+  const id = e.target.id, st = e.target.closest('[data-step]');
+  if (st && mapMode === 'adventure' && !mapFromBattle) { const s = mapStep(+st.dataset.step); if (s) s.go(); return; }
   if (mapMode === 'adventure') { advNextBarClick(id); return; }
   if (id === 'mapBackBattle') { mapFromBattle = false; setAccent(foe.color); show('battle'); }
   else if (id === 'jChallenge') jChallenge();
@@ -2626,8 +2627,24 @@ function openAdvMap({fromBattle, msg, force} = {}) {
     if (firstTrip) animateMarker(dest, () => { A.travelled = dest; saveA(); });
   });
 }
+// Arrows to the next place on the road (Tyler's idea, December 28, 2026): on the map a town and the route beside it are easy to mix up with a finger.
+// The road: town 0, route 0, town 1, route 1 ... town 18. Lab, side quests and other branches stay taps on the map.
+function stepRow(prev, next, mid = '') {   // {name, open, go}, or nothing at either end of the road
+  const b = (s, dir) => s ? `<button class="btn${s.open ? '' : ' lockdim'}" data-step="${dir}" aria-disabled="${!s.open}" aria-label="Go to ${esc(s.name)}">${dir < 0 ? '◀&nbsp; ' : ''}${esc(s.name)}${dir > 0 ? ' &nbsp;▶' : ''}</button>` : '<span></span>';
+  return `<div class="steprow">${b(prev, -1)}${mid}${b(next, 1)}</div>`;
+}
+function roadStep(dir) {
+  const here = A.loc != null ? A.loc * 2 + 1 : advTown() * 2; let at = here + dir;
+  if (at === 35 && A.travelled >= 18) at += dir;   // the Laurel Pass is a screen of its own: once it is cleared the arrows go straight between the last town and the Summit
+  const i = at >> 1;
+  if (at < 0 || at > 36) return null;
+  if (!(at & 1)) return {name: placeName(i), open: i <= A.travelled, go: () => openTown(i)};   // a closed town says why by itself
+  return {name: i === 17 ? TRAIL : E.ROUTES[i].name, open: routeOpen(i), go: () => routeOpen(i) ? openRoute(i) : toast(`Earn the ${LEADERS[A.order[i - 1]].badge} to open ${i === 17 ? TRAIL : E.ROUTES[i].name}.`)};
+}
+const mapStep = dir => A.regional && !labPlace() ? roadStep(dir) : null;
 function renderAdvNextBar() {
   renderAdvNextBarMain();
+  if (!mapFromBattle && (mapStep(-1) || mapStep(1))) $('nextBar').insertAdjacentHTML('beforeend', stepRow(mapStep(-1), mapStep(1)));
   if (devOn() && !mapFromBattle) $('nextBar').insertAdjacentHTML('beforeend', '<button class="btn" id="aDev">Developer tools</button>');
 }
 function renderAdvNextBarMain() {
