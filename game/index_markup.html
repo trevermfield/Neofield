@@ -315,6 +315,9 @@ b.sig::after { right: -10px; top: 5px; font-size: 8px; animation-delay: .9s; }
 /* Adventure */
 .advactions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .advactions .btn { padding: 11px 6px; }
+.steprow { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }   /* arrows to the places next to you on the map */
+.steprow .btn { padding: 11px 8px; font-size: 14px; line-height: 1.2; }
+.btn.lockdim { opacity: .42; }   /* looks locked, but a tap still says why */
 .wallet { display: flex; justify-content: space-between; align-items: baseline; border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; background: var(--panel); }
 .wallet span { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; }
 .wallet b { font-family: var(--font-display); font-size: 28px; font-variant-numeric: tabular-nums; color: #e8c76a; }

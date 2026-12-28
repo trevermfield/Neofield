@@ -51,6 +51,7 @@ Tyler notes:
 
 ## Feature log
 ### Since the earlier handoff (newest first)
+- Built: arrows below the map card step to the town or route next to you, with its name on the button (December 28, 2026).
 - Built: the Farm has a search (name, number or type, like the MonDex) and sorting by newest, oldest, highest level or lowest level, also on the link trade screen (December 27, 2026).
 - Fixed: after a move like Hyper Beam, the Recharge button said "undefined"; it now says "Has to rest this turn" (December 27, 2026).
 - Fixed: move buttons and computer trainers now know that Scrappy lets Normal and Fighting moves hit Ghost types; they said "No effect" (December 27, 2026). Check: `node game/hints_test.mjs`.
