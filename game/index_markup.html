@@ -98,6 +98,8 @@ textarea { width: 100%; box-sizing: border-box; min-height: 160px; background: v
 
 /* Types */
 .types { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.types.short { gap: 3px; flex-wrap: nowrap; justify-content: center; }
+.types.short .type { text-transform: none; font-size: 11px; letter-spacing: 0; padding: 2px 5px; }
 .type { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 2px 6px; border-radius: 4px; background: var(--t); color: #10131a; }
 
 /* Battle */
@@ -893,6 +895,10 @@ img.monart { object-fit: contain; user-select: none; -webkit-user-drag: none; }
 .mcell .mn { font-family: var(--font-display); font-weight: 800; font-size: 14px; text-transform: uppercase; line-height: 1; white-space: nowrap; }
 .mcell .mn.long { font-size: 11.5px; }
 .mcell .lvl { font-size: 11px; }
+.mlt { display: flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; }   /* level and types on one line */
+.mcell .mlt .lvl { margin: 0; }
+.mlt .types.short { gap: 2px; }
+.mlt .types.short .type { font-size: 10px; padding: 1px 3px; line-height: 1.2; }
 .mcell .own { font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
 .mcell .hp { width: 100%; height: 9px; }
 .mcell .hptext { font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }

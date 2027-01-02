@@ -51,6 +51,7 @@ Tyler notes:
 
 ## Feature log
 ### Since the earlier handoff (newest first)
+- Built: in doubles and triples every Mon shows its types next to its level, as short blocks (Wa for Water, Fg for Fighting, Gd for Ground). When a move or ability changes a Mon's types, the battle log says so and its card shows the new ones; a Mon with three types gets the short blocks in singles too (January 1, 2027).
 - Built: when an ability causes sleep, poison, a burn, paralysis or freezing (Effect Spore, Static, Flame Body, Synchronize and others), the battle log names it right above, like "[Ability: Effect Spore]" (January 1, 2027).
 - Built: arrows below the map card step to the town or route next to you, with its name on the button (December 28, 2026).
 - Built: the Farm has a search (name, number or type, like the MonDex) and sorting by newest, oldest, highest level or lowest level, also on the link trade screen (December 27, 2026).
