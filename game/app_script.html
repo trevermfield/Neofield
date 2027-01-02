@@ -29,6 +29,7 @@ const TYPE_COLORS = {
   Rock: '#c2a95c', Ghost: '#7f6bb0', Dragon: '#7b63f2', Dark: '#8a7466', Steel: '#9fb3d4', Fairy: '#ee9ad0', Stellar: '#ffffff',
 };
 const STATUS = {psn: ['Poisoned', '#b06ee0', 'drop'], tox: ['Badly poisoned', '#b06ee0', 'drop'], brn: ['Burned', '#f08a4b', 'flame'], par: ['Paralyzed', '#f2d04a', 'bolt'], slp: ['Asleep', '#b8c0cc', 'moon'], frz: ['Frozen', '#86d8ec', 'flake']};
+const abilityNote = ab => ({text: `<span class="info">[Ability: ${esc(ab)}]</span>`});   // the line above what an ability did
 const statusPill = (st, small) => STATUS[st] ? `<span class="stpill icon st-${st}${small ? ' small' : ''}" title="${STATUS[st][0]}" aria-label="${STATUS[st][0]}">${emblem(STATUS[st][2], '#10131a')}</span>` : '';   // a symbol only, never a word
 const STAT_NAMES = {atk: 'Attack', def: 'Defense', spa: 'Sp. Atk', spd: 'Sp. Def', spe: 'Speed', accuracy: 'accuracy', evasion: 'evasiveness'};
 const STAT_SHORT = {atk: 'Atk', def: 'Def', spa: 'SpA', spd: 'SpD', spe: 'Spe', accuracy: 'Acc', evasion: 'Eva'};
@@ -528,6 +529,8 @@ function translate(lines) {
       case '-status': {
         const st = parts[2];
         const msg = {psn: 'was poisoned', tox: 'was badly poisoned', brn: 'was burned', par: 'is paralyzed! It may be unable to move', slp: 'fell asleep', frz: 'was frozen solid'}[st] || 'got a status condition';
+        const ab = (parts.find(x => x && x.startsWith('[from] ability: ')) || '').slice(16);
+        if (ab) out.push(abilityNote(ab));   // why it happened (Tyler, January 1, 2027)
         out.push({apply() { view[s].status = st; }, text: `${Nm(id)} ${msg}! ${statusPill(st, true)}`,
           fx: {side: s, kind: 'hit', color: STATUS[st] ? STATUS[st][1] : '#ffffff'}});
         break;
@@ -625,6 +628,7 @@ function translate(lines) {
       case '-activate': {
         const eff = parts[2] || '';
         if (eff === 'move: Psychic Terrain') out.push({text: `${Nm(id)} is immune <span class="info">[Psychic Terrain]</span>!`, cls: 'info'});   // a grounded Mon blocks a priority move
+        else if (eff === 'ability: Synchronize') out.push(abilityNote('Synchronize'));
         else if (eff === 'ability: Sturdy') out.push({text: `${Nm(id)} endured the hit with Sturdy!`});
         else if (eff.startsWith('move: Infestation')) out.push({text: `${Nm(id)} is trapped by an infestation!`, cls: 'info'});
         else if (eff === 'confusion') out.push({text: `${Nm(id)} is confused!`, cls: 'info'});
