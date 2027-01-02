@@ -254,6 +254,10 @@ $('leadList').addEventListener('click', e => {
 
 function blankMon() { return {ident: '', species: '', hp: 0, maxhp: 100, status: '', boosts: {}}; }
 function typesHTML(types) { return `<span class="types">${types.map(t => `<span class="type" style="--t:${TYPE_COLORS[t] || '#999'}">${esc(t)}</span>`).join('')}</span>`; }
+// Short blocks for doubles and triples, and for a Mon with three types (Tyler): the first two letters, except Fighting and Ground, which would look like Fire and Grass
+const TYPE_SHORT = {Fighting: 'Fg', Ground: 'Gd'};
+const typesShortHTML = types => `<span class="types short">${types.map(t => `<span title="${esc(t)}" aria-label="${esc(t)}" class="type" style="--t:${TYPE_COLORS[t] || '#999'}">${TYPE_SHORT[t] || (TYPE_COLORS[t] ? t.slice(0, 2) : esc(t))}</span>`).join('')}</span>`;
+const shownTypes = (v, sp) => [...(v.types || sp.types), ...(v.added ? [v.added] : [])];   // what a Mon's types are right now, also after Soak, Protean, Forest's Curse...
 
 // ---------- computer battles ----------
 function startCpuBattle(k) {
@@ -481,7 +485,7 @@ function translate(lines) {
       }
       case 'detailschange': {
         const species = parts[2].split(',')[0], om = E.omegaForm(species);
-        out.push({before: om ? () => omegaLight(s, species) : null, apply() { if (view[s]) view[s].species = species; }});   // the picture changes while the light is at its brightest; in doubles and triples a fainted Mon has left its spot
+        out.push({before: om ? () => omegaLight(s, species) : null, apply() { if (view[s]) { view[s].species = species; view[s].types = view[s].added = null; } }});   // the picture changes while the light is at its brightest; in doubles and triples a fainted Mon has left its spot
         break;
       }
       case 'move': {
@@ -641,6 +645,9 @@ function translate(lines) {
         const eff = (parts[2] || '').replace('move: ', '');
         if (eff === 'Encore') out.push({text: `${Nm(id)} must do an encore!`});
         else if (eff === 'confusion') out.push({text: `${Nm(id)} became confused!`});
+        // a Mon's type changed (Protean, Soak, Burn Up...): say so, and show the new types on its card until it leaves
+        else if (eff === 'typechange' && parts[3]) { const ts = [...new Set(parts[3].split('/'))], real = ts.filter(t => t !== '???'); out.push({text: real.length ? `${Nm(id)} is now ${esc(real.join('/'))} type!` : `${Nm(id)} has no type now!`, cls: 'info', apply() { if (view[s]) { view[s].types = real.length ? real : ['No type']; view[s].added = null; } }}); }
+        else if (eff === 'typeadd' && parts[3]) out.push({text: `${Nm(id)} is now ${esc(parts[3])} type too!`, cls: 'info', apply() { if (view[s]) view[s].added = parts[3]; }});
         else if (eff === 'Substitute') out.push({text: `${Nm(id)} put in a substitute!`});
         else if (eff === 'Charge') out.push({text: `${Nm(id)} is charged with power! Its next Electric move will be twice as strong.`, cls: 'info'});
         break;
@@ -691,7 +698,7 @@ function cardHTML(side) {
   const art = artOf(sp.name, lusSide(side, sp.name));
   return `${art ? `<span class="cardart">${art}<span class="stfx"></span>${v.status ? `<span class="stbadge">${statusPill(v.status)}</span>` : ''}</span>` : (v.status ? `<span class="stbadge">${statusPill(v.status)}</span>` : '')}
     <div class="head"><span class="name"><span class="nm${formName(sp).length > 11 ? ' long' : ''}">${esc(formName(sp))}</span>${battle[side].active[0] && battle[side].active[0].level !== 100 ? ` <small class="lvl">Lv ${battle[side].active[0].level}</small>` : ''}</span><span class="owner">${side === ME ? 'You' : esc(foe.name)}</span></div>
-    <div class="row" style="justify-content:space-between">${typesHTML(sp.types)}<span class="balls" aria-label="Team status">${balls}</span></div>
+    <div class="row" style="justify-content:space-between">${(shownTypes(v, sp).length > 2 ? typesShortHTML : typesHTML)(shownTypes(v, sp))}<span class="balls" aria-label="Team status">${balls}</span></div>
     <div class="hpwrap"><div class="hp"><i style="width:${pct}%;background-color:${hpColor(pct)}"></i></div><span class="hptext">${hpText}</span></div>
     ${side === ME ? battleXPBar() : ''}
     <div class="tags">${boosts}${hazards}</div>`;
@@ -750,7 +757,8 @@ function cellHTML(slot) {
   const boosts = Object.entries(v.boosts).filter(([, n]) => n).map(([k, n]) => `<span class="boost ${n > 0 ? 'up' : 'down'}">${STAT_SHORT[k] || k} ${n > 0 ? '+' : ''}${n}</span>`).join('');
   return `<div class="mcell${v.hp <= 0 ? ' down' : ''}${STATUS[v.status] && v.hp > 0 ? ' st-' + v.status : ''}${mc && mc.slot === slot ? ' picking' : ''}" data-slot="${slot}">
     ${v.status ? `<span class="stbadge">${statusPill(v.status)}</span>` : ''}${art ? `<span class="mart">${art}</span>` : ''}
-    <b class="mn${name.length > 10 ? ' long' : ''}">${esc(name)}</b>${!mine && ctx && ctx.fight && ctx.fight.owners && ctx.fight.owners[sp.name] ? `<small class="own">${esc(ctx.fight.owners[sp.name])}</small>` : ''}${real && real.level !== 100 ? `<small class="lvl">Lv ${real.level}</small>` : ''}
+    <b class="mn${name.length > 10 ? ' long' : ''}">${esc(name)}</b>${!mine && ctx && ctx.fight && ctx.fight.owners && ctx.fight.owners[sp.name] ? `<small class="own">${esc(ctx.fight.owners[sp.name])}</small>` : ''}
+    <div class="mlt">${real && real.level !== 100 ? `<small class="lvl">Lv ${real.level}</small>` : ''}${typesShortHTML(shownTypes(v, sp))}</div>
     <div class="hp"><i style="width:${pct}%;background-color:${hpColor(pct)}"></i></div><span class="hptext">${hpLabel(slot, pct)}</span>
     <div class="tags">${boosts}</div></div>`;
 }
